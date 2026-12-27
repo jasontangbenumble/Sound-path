@@ -1,0 +1,294 @@
+/* ============================================================
+   声途 Sound Path — 全局设计系统（Design Tokens）
+   苹果风：液态玻璃 / 细字重排版 / 柔和光影 / 克制动效
+   ------------------------------------------------------------
+   本文件是唯一的令牌来源。所有颜色、字号、间距、圆角、动效、
+   玻璃层级都在这里定义，组件与模块只通过 var(--token) 消费。
+   ============================================================ */
+
+:root {
+  /* —— 基础色板 —— */
+  --c-bg-deep: #0a1226;
+
+  /* —— 品牌色 —— */
+  --primary: #4f7cff;
+  --primary-light: #7ab8ff;
+  --primary-deep: #2f5ae0;
+  --primary-soft: rgba(79, 124, 255, 0.14);
+
+  /* 强调色：暖橙（专注 / 能量 / 计数） */
+  --accent: #ff8a4c;
+  --accent-soft: rgba(255, 138, 76, 0.16);
+  /* 强调色 2：冷蓝高光。语义 = 与 --accent 配对的“冷色端”，
+     用于渐变起点与高亮文字。（历史缺失 → 曾导致 13 处填充失效） */
+  --accent-2: #7ab8ff;
+
+  /* 语义色 */
+  --gold: #f5b84b;
+  --gold-2: #ffd98a;
+  --mint: #34d399;
+  --rose: #ff7a9d;
+  --purple: #9b7bff;
+
+  /* 语义色 · 柔和底（Tag / 徽章底色） */
+  --gold-soft: rgba(245, 184, 75, 0.16);
+  --mint-soft: rgba(52, 211, 153, 0.16);
+  --rose-soft: rgba(255, 122, 157, 0.16);
+  --purple-soft: rgba(155, 123, 255, 0.16);
+
+  /* —— 渐变 —— */
+  --grad-brand: linear-gradient(135deg, #7ab8ff 0%, #4f7cff 55%, #9b7bff 100%);
+  --grad-gold: linear-gradient(135deg, #ffd98a, #f5a623);
+  --grad-mint: linear-gradient(135deg, #2dd4bf, #0ca678);
+  --grad-text: linear-gradient(120deg, #9bd0ff 0%, #7ab8ff 40%, #c4a5ff 100%);
+  /* 主行动（CTA）渐变：与品牌 logo / 启动页保持一致 */
+  --grad-cta: linear-gradient(135deg, #6ea8ff 0%, #4f7cff 58%, #8f6bff 100%);
+
+  /* —— 玻璃面板（Liquid Glass）：折射渐变 + 顶部高光 + 高饱和透色 —— */
+  --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.3) 100%);
+  --glass-bg-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.24) 50%, rgba(255, 255, 255, 0.4) 100%);
+  --glass-bg-weak: linear-gradient(145deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.1) 100%);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-border-soft: rgba(255, 255, 255, 0.18);
+  --glass-blur: 26px;
+  --glass-saturate: 240%;
+  --glass-shadow: 0 8px 32px rgba(10, 18, 38, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+
+  /* —— 阴影阶梯 —— */
+  --shadow-1: 0 2px 8px rgba(10, 18, 38, 0.08);
+  --shadow-2: 0 8px 28px rgba(10, 18, 38, 0.14);
+  --shadow-3: 0 16px 48px rgba(10, 18, 38, 0.22);
+  --shadow-cta: 0 6px 20px rgba(79, 124, 255, 0.35);
+
+  /* —— 圆角 —— */
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --r-xs: 8px;
+  --r-pill: 999px;
+
+  /* —— 间距阶梯（4 的倍数，界面节奏统一） —— */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+
+  /* —— 字体 ——
+     M PLUS 1 为本地自托管变量字体（仅 Latin 子集，见 styles/fonts.css），
+     覆盖 100–900 全字重；中文字形交给系统字体，避免混合字形与伪加粗。 */
+  --font-sans: "M PLUS 1", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "PingFang SC", "MiSans", "HarmonyOS Sans SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+
+  /* 字号阶梯（正文下限 12px，杜绝 9px 级微字） */
+  --fs-1: 11px;    /* 极小标签 */
+  --fs-2: 12px;    /* 辅助说明 */
+  --fs-3: 13px;    /* 次要正文 */
+  --fs-4: 14px;    /* 正文 */
+  --fs-5: 15px;    /* 主正文 */
+  --fs-6: 17px;    /* 小标题 */
+  --fs-7: 20px;    /* 卡片标题 */
+  --fs-8: 26px;    /* 区块标题 */
+  --fs-9: 34px;    /* 页面标题 */
+  --fs-10: 44px;   /* Hero */
+  --fs-11: 56px;   /* 启动页 */
+
+  /* 字重（变量字体下均为真实字重） */
+  --fw-body: 450;
+  --fw-medium: 550;
+  --fw-semibold: 650;
+  --fw-bold: 750;
+  --fw-title: 650;
+
+  /* —— 动效 —— */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 0.18s;
+  --dur: 0.28s;
+  --dur-slow: 0.45s;
+
+  /* —— 焦点环（键盘用户必须看得见当前焦点） —— */
+  --focus-ring: 0 0 0 2px rgba(10, 18, 38, 0.55), 0 0 0 4px rgba(122, 184, 255, 0.95);
+
+  /* —— 文字色（背景已有电影感压暗遮罩保证可读性） —— */
+  --text-1: #f4f7ff;
+  --text-2: rgba(244, 247, 255, 0.82);
+  --text-3: rgba(244, 247, 255, 0.6);
+  --text-dim: rgba(244, 247, 255, 0.45);
+
+  color-scheme: dark;
+}
+
+/* 亮场景（正午 / 午后）下改用深色玻璃，保证白字与渐变标题的对比度 */
+html[data-scene-light="true"] {
+  --glass-bg: linear-gradient(150deg, rgba(16, 24, 46, 0.52) 0%, rgba(11, 17, 36, 0.36) 100%);
+  --glass-bg-strong: linear-gradient(150deg, rgba(16, 24, 46, 0.6) 0%, rgba(11, 17, 36, 0.44) 100%);
+  --glass-bg-weak: linear-gradient(150deg, rgba(20, 28, 52, 0.44) 0%, rgba(14, 20, 40, 0.3) 100%);
+  --glass-border: rgba(255, 255, 255, 0.24);
+  --glass-shadow: 0 10px 36px rgba(6, 10, 24, 0.34);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root { height: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-body);
+  color: var(--text-1);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  background: var(--c-bg-deep);
+  line-height: 1.55;
+}
+
+h1, h2, h3 { font-weight: var(--fw-title); text-wrap: balance; }
+
+/* 数字对齐（计时 / 音量 / 价格） */
+.tabular,
+.topnav-time,
+.hm-stat-num,
+.hm-meta-value { font-variant-numeric: tabular-nums; }
+
+::selection { background: rgba(79, 124, 255, 0.35); }
+
+button { font-family: inherit; border: none; background: none; color: inherit; cursor: pointer; }
+input, textarea, select { font-family: inherit; color: inherit; }
+
+/* —— 焦点可见：键盘 / 辅助设备必须能定位当前元素 ——
+   用 outline 而非 box-shadow，避免被组件的 active/glass 阴影覆盖 */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="switch"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 3px;
+  border-radius: inherit;
+}
+/* 鼠标点击不显示焦点环，避免视觉噪声 */
+button:focus:not(:focus-visible) { outline: none; }
+
+/* —— 滚动条 —— */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(120, 140, 180, 0.35); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(140, 165, 210, 0.5); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* —— 通用工具类 —— */
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.glass-strong {
+  position: relative;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+/* 液态玻璃边缘光泽：顶部 + 左侧高光弧，模拟折射 */
+.glass::after,
+.glass-strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 30% at 18% 0%, rgba(255, 255, 255, 0.32), transparent 70%),
+    radial-gradient(40% 20% at 100% 100%, rgba(255, 255, 255, 0.08), transparent 70%);
+}
+
+/* 液态玻璃悬停：高光增强 + 上浮（仅在支持悬停的设备生效，触屏不粘滞） */
+.glass-hover {
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out),
+    border-color 0.35s var(--ease-out), background 0.35s var(--ease-out);
+}
+@media (hover: hover) {
+  .glass-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--glass-highlight), var(--shadow-3);
+    border-color: rgba(160, 200, 255, 0.6);
+    background: var(--glass-bg-strong);
+  }
+}
+
+.no-drag { -webkit-user-select: none; user-select: none; }
+
+/* —— 动效关键帧 —— */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 电影感进入：从模糊 + 轻微放大 + 上浮 → 清晰聚焦 */
+@keyframes focusIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+    filter: blur(10px);
+    -webkit-filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+    -webkit-filter: blur(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.04); opacity: 0.86; }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+.fade-up { animation: fadeUp var(--dur-slow) var(--ease-out) both; }
+.fade-in { animation: fadeIn var(--dur-slow) ease both; }
+
+/* ============================================================
+   可访问性：尊重系统“减少动态效果”偏好
+   关闭装饰性动画与位移，仅保留必要的状态切换
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fade-up,
+  .fade-in,
+  .content-inner { animation: none !important; }
+  .glass-hover:hover { transform: none; }
+}

@@ -1,0 +1,88 @@
+{
+  "note": "场景图片来自 Wikimedia Commons，遵循各自授权协议（CC / Public Domain），已本地压缩打包为两档。",
+  "items": [
+    {
+      "id": "dawn",
+      "title": "Karst peaks with sea of clouds at sunrise",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 502313
+    },
+    {
+      "id": "morning",
+      "title": "Dülmen, Umland — 2014 (backlit trees in morning mist)",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 831753
+    },
+    {
+      "id": "noon",
+      "title": "Eagle River, Anchorage, Alaska",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 1471662
+    },
+    {
+      "id": "afternoon",
+      "title": "Southern Icarian coast",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 398882
+    },
+    {
+      "id": "sunset",
+      "title": "Denali during sunset at midnight",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 607853
+    },
+    {
+      "id": "dusk",
+      "title": "Golden hush — sun slips behind the hills",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 458887
+    },
+    {
+      "id": "night",
+      "title": "Red Mountain at Night",
+      "license": "CC BY 2.0",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 897844
+    },
+    {
+      "id": "midnight",
+      "title": "The Milky Way over Paranal",
+      "license": "CC BY 4.0",
+      "source": "https://commons.wikimedia.org/",
+      "base": "1600px",
+      "hd": "2560px",
+      "bytes": 950283
+    },
+    {
+      "id": "cat-hero",
+      "title": "Kitten sleeping (首页 Hero 主体)",
+      "license": "CC0 1.0 Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Kitten_sleeping.jpg",
+      "author": "Pixabay contributor (via Wikimedia Commons)",
+      "base": "1600px",
+      "hd": "2560px",
+      "note": "已裁剪、轻度调色与锐化；CC0 无需署名，此处仅作来源记录。"
+    }
+  ]
+}

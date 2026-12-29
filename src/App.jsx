@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import './styles/warm.css';
 import { AppProvider, useApp, PERIOD_GRADIENTS, PERIOD_PHOTOS, pickPhotoTier } from './store/AppContext';
 import TopNav from './components/TopNav';
 import SceneAtmosphere from './components/SceneAtmosphere';
@@ -59,7 +60,9 @@ function SceneBackdrop({ stage }) {
   useEffect(() => {
     let cancelled = false;
     const photo = PERIOD_PHOTOS[period.id];
-    const sources = tier === '2x' ? [photo.urls2x[0], ...photo.urls] : photo.urls;
+    // Decide before setting src so the inactive orientation never starts a request.
+    const preferred = tier === 'mobile' ? photo.mobileImage : tier === '2x' ? photo.urls2x[0] : null;
+    const sources = preferred ? [preferred, ...photo.urls] : photo.urls;
     async function show() {
       for (const src of sources) {
         const img = new Image();
@@ -72,7 +75,9 @@ function SceneBackdrop({ stage }) {
           continue;
         }
         if (!cancelled) {
-          setPhotos(prev => prev.at(-1) === src ? prev : [...prev.slice(-1), src]);
+          const position = src === photo.mobileImage ? photo.mobilePosition : 'center';
+          const fallback = sources[sources.indexOf(src) + 1];
+          setPhotos(prev => prev.at(-1)?.src === src ? prev : [...prev.slice(-1), { src, position, fallback }]);
         }
         return;
       }
@@ -82,13 +87,24 @@ function SceneBackdrop({ stage }) {
     return () => { cancelled = true; };
   }, [period.id, tier]);
 
+  // A browser can evict the decoded image before React mounts the visible frame.
+  function recoverFrame(src, fallback) {
+    setPhotos(frames => {
+      const rest = frames.filter(frame => frame.src !== src);
+      if (frames.at(-1)?.src !== src || !fallback || rest.at(-1)?.src === fallback) return rest;
+      return [...rest, { src: fallback, position: 'center' }];
+    });
+  }
+
   return (
     <div className="scene-backdrop" aria-hidden="true">
       <div className="scene-depth">
         <div className="scene-sky" style={{ background: PERIOD_GRADIENTS[period.id] }} />
-        {photos.map(src => (
+        {photos.map(({ src, position, fallback }) => (
           <img key={src} src={src} className="scene-photo" alt="" draggable={false}
-            onAnimationEnd={() => setPhotos(prev => prev.length > 1 && prev.at(-1) === src ? [src] : prev)} />
+            style={{ objectPosition: position }}
+            onError={() => recoverFrame(src, fallback)}
+            onAnimationEnd={() => setPhotos(prev => prev.length > 1 && prev.at(-1).src === src ? prev.slice(-1) : prev)} />
         ))}
       </div>
       {stage ? <>
@@ -118,7 +134,7 @@ function Shell() {
     scene: true,
     music: <Music />,
     sport: <Sport />,
-    plan: <Plan />,
+    plan: <Plan focusCount={timer.stats.focus} />,
     therapy: <Therapy />,
     member: <Membership />,
   };
@@ -224,13 +240,7 @@ function Shell() {
           !galleryMode && (!intro || introLeaving) &&
             <Scene mix={mix} timer={timer} pure={pure} setPure={setPure} disabled={focusMode} />
         ) : (
-          <main className="main-area">
-            <div className="content-scroll">
-              <div className="content-inner" key={active}>
-                {modules[active]}
-              </div>
-            </div>
-          </main>
+          <main className="main-area" key={active}>{modules[active]}</main>
         )}
       </div>
       {intro && (

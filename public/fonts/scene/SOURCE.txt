@@ -23,3 +23,9 @@ following text and punctuation, plus regular and ideographic spaces.
 早上好 上午好 中午好 下午好 晚上好 夜深了 早安 午安 晚安 清晨 晨光 山谷晨光 林间晨光 正午 晴日山湖 午后 蔚海悬崖 碧海悬崖 夕阳 雪峰晚霞 黄昏 海上黄昏 夜晚 星空山野 深夜 银河之夜 声途 声景调音台 专注定时 声音 时间 寄语 你好，。·
 ，。、！：；？…—·「」『』“”‘’《》（）【】
 
+
+Sound Path Modules Medium (modules-500.woff2)
+A second subset of the same source TTF and license above, instantiated
+at weight 500 with fontTools. Covers the new subpage headings, card
+names, breathing instructions and focus room labels. The original scene
+file is unchanged.

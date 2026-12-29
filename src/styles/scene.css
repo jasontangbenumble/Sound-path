@@ -596,3 +596,31 @@
   .sp-intro, .sp-drawer[open] { animation: none; }
   .scene-view *, .scene-scrim { transition-duration: .01ms; }
 }
+
+/* Portrait framing leaves the centre clear between the navigation and the copy. */
+@media (orientation: portrait) {
+  .scene-depth { inset: 0; transform: none; will-change: auto; }
+  .scene-scrim {
+    background:
+      linear-gradient(to bottom, #060a12db, #080c164d 17%, transparent 31%),
+      linear-gradient(to top, #060910e6, #080b13a6 27%, #090c1233 48%, transparent 62%),
+      radial-gradient(ellipse 80% 22% at 14% var(--shade-y, 62%), #080a1366, transparent);
+  }
+  .sp-film { -webkit-overflow-scrolling: touch; touch-action: pan-x pinch-zoom; }
+}
+@media (max-width: 510px) and (orientation: portrait) {
+  .sp-frames { --in-view: 3.22; }
+  .sp-intro { max-width: calc(100vw - 2 * var(--sp-side) - 54px); }
+  .sp-line { text-wrap: pretty; }
+  .sp-stats { left: var(--sp-side); width: auto; justify-content: space-evenly; }
+  .sp-rail { top: calc(var(--sp-top) + 132px); transform: none; }
+  .sp-dock-tools { bottom: calc(100% + 3px); }
+  .sp-intro h1 { font-size: clamp(26px, 8.35vw, 36px); }
+}
+@media (max-width: 510px) and (max-height: 640px) and (orientation: portrait) {
+  .sp-rail { top: calc(var(--sp-top) + 112px); }
+  .sp-rail button { height: 34px; }
+  .sp-volume .sp-range { height: 42px; }
+  .sp-intro h1 { font-size: 26px; }
+  .sp-controls { margin-top: 12px; }
+}

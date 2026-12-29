@@ -1,0 +1,200 @@
+.sport-modes, .meditation-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sport-mode, .meditation-option {
+  position: relative;
+  display: grid;
+  text-align: left;
+  padding: clamp(17px, 1.7vw, 24px);
+  color: var(--ivory);
+}
+.sport-page :is(strong, h3) {
+  font: 500 20px/1.5 var(--sp-font);
+  letter-spacing: .06em;
+}
+.sport-mode {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 14px;
+}
+.sport-mode .warm-icon { grid-row: span 2; }
+.sport-mode-pace {
+  font: 500 12px/1.5 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  letter-spacing: .08em;
+}
+.sport-mode-note {
+  grid-column: 1 / -1;
+  margin-top: 13px;
+}
+.sport-mode-note, .meditation-desc, .sport-tip,
+.sport-routes p, .meditation-session p {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: .04em;
+  line-height: 1.8;
+}
+.sport-check { position: absolute; top: 15px; right: 15px; }
+.sport-check, .sport-console h3 svg, .sport-routes > svg, .sport-route-list svg,
+.sport-mode[aria-pressed=true] .sport-mode-pace, .meditation-session h3 svg, .meditation-session > span {
+  color: var(--warm);
+}
+.sport-page .sport-mode[aria-pressed=true] {
+  border-color: rgb(232 184 125 / 44%);
+  background: radial-gradient(ellipse at top left, #e8b87d1f, transparent 75%), #e8b87d0c;
+  box-shadow: 0 8px 28px #e8b87d09;
+}
+.sport-mode[aria-pressed=false] .warm-icon { background: #ffffff0b; color: var(--muted); }
+
+.sport-console {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: clamp(22px, 2.3vw, 32px) 0;
+  margin-top: 16px;
+}
+.sport-console > div {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding-inline: clamp(22px, 3vw, 42px);
+}
+.sport-console h3, .sport-pace, .meditation-session h3, .sport-actions, .meditation-tools,
+.sport-route-list div, .meditation-length {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sport-sources { margin: 14px 0 5px; letter-spacing: .06em; font-size: 15px; }
+.sport-tip { max-width: 30em; margin-bottom: 20px; }
+.sport-console .warm-btn { margin-top: auto; min-width: 150px; }
+.sport-meter { border-left: 1px solid var(--line); }
+.sport-pace, .meditation-tools {
+  justify-content: space-between;
+  width: 100%;
+}
+.sport-pace output {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 400 32px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.sport-pace small { font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+.sport-beat {
+  width: 7px;
+  height: 7px;
+  align-self: center;
+  border-radius: 50%;
+  margin-right: 4px;
+  background: var(--warm);
+  animation: sport-pulse ease-out infinite;
+}
+.sport-beat[data-on=true] { --pulse-light: 4px; }
+@keyframes sport-pulse {
+  0%, 100% { opacity: 1; transform: scale(1.12); box-shadow: 0 0 13px var(--pulse-light, 0px) #e8b87d91; }
+  66% { opacity: .5; transform: scale(.85); box-shadow: 0 0 0 transparent; }
+}
+.sport-scale { width: 100%; margin: auto 0; padding-block: 6px 18px; }
+.sport-scale > div[aria-hidden=true] {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -6px;
+  padding-top: 9px;
+  background: repeating-linear-gradient(90deg, #fff3 0 1px, transparent 1px 2.5%) top / 100% 5px no-repeat;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--quiet);
+}
+
+.meditation-option {
+  align-items: center;
+  grid-template-columns: 1fr auto;
+}
+.meditation-hint { display: flex; align-items: center; gap: 8px; color: var(--warm); }
+.meditation-hint svg:last-child { color: var(--quiet); transition: color .3s, transform .3s; }
+.meditation-option:is(:hover, :focus-visible) .meditation-hint svg:last-child {
+  color: var(--warm); transform: translate(2px, -2px);
+}
+.meditation-option :is(strong, .meditation-desc, .meditation-length) { grid-column: 1 / -1; }
+.meditation-option strong { margin-top: 18px; margin-bottom: 4px; }
+.meditation-length {
+  color: var(--muted);
+  gap: 4px;
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.meditation-session { text-align: center; padding: clamp(18px, 3vw, 36px); }
+.meditation-tools time { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.meditation-session h3 { justify-content: center; margin: 14px auto 8px; }
+.meditation-session > p { margin: 8px auto 18px; }
+.meditation-circle { display: flex; justify-content: center; margin: 10px 0; }
+.meditation-circle[data-paused=true] * { animation-play-state: paused !important; }
+
+.sport-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.sport-tool { display: flex; flex-direction: column; min-width: 0; }
+.sport-watch, .sport-routes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  gap: 14px;
+  min-height: 190px;
+}
+.sport-actions { justify-content: center; flex-wrap: wrap; }
+.sport-time { font-size: clamp(36px, 4vw, 54px); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.sport-laps, .sport-route-list {
+  max-height: 230px;
+  width: 100%;
+  overflow-y: auto;
+  list-style: none;
+}
+.sport-tool li { border-top: 1px solid var(--line); padding: 12px 0; font-size: 14px; }
+.sport-laps li { display: flex; justify-content: space-between; color: var(--muted); }
+.sport-laps time { color: var(--ivory); font-variant-numeric: tabular-nums; }
+.sport-routes p { text-align: center; max-width: 25em; }
+.sport-routes p span, .sport-route-list span { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.sport-route-list li { overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .sport-modes, .meditation-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .sport-console, .sport-tools { grid-template-columns: 1fr; }
+  .sport-tools { gap: 32px; }
+  .sport-console { padding: 20px; margin-top: 12px; }
+  .sport-console > div { padding-inline: 0; }
+  .sport-console .warm-btn { width: 100%; }
+  .sport-meter { margin-top: 20px; padding-top: 20px; border-left: 0; border-top: 1px solid var(--line); }
+  .sport-pace output { font-size: 28px; }
+  .sport-sources { margin-top: 8px; }
+  .sport-tip { margin-bottom: 14px; }
+  .sport-scale { padding-block: 4px 15px; }
+  .sport-page :is(.sport-modes, .meditation-list) { gap: 12px; }
+  .sport-page :is(strong, h3) { font-size: 18px; }
+  .sport-mode, .meditation-option { padding: 16px; }
+  .sport-mode { column-gap: 10px; }
+  .sport-page .warm-icon { width: 36px; height: 36px; }
+  .sport-mode-pace { font-size: 11px; }
+  .sport-mode-note { font-size: 12px; margin-top: 8px; letter-spacing: 0; }
+  .sport-check { top: 13px; right: 12px; }
+  .meditation-option strong { margin-top: 14px; }
+  .meditation-option .meditation-length { font-size: 11px; white-space: nowrap; }
+}
+@media (max-width: 410px) {
+  .sport-mode, .meditation-option { padding: 14px 12px; }
+  .meditation-desc { letter-spacing: 0; font-size: 12px; }
+  .sport-watch { padding-inline: 14px; }
+  .sport-actions { gap: 6px; }
+  .sport-actions .warm-btn:not(.warm-icon-btn) { padding-inline: 14px; }
+}

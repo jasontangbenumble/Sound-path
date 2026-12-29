@@ -52,28 +52,35 @@ export const PERIOD_SUN_MOON = {
    ⚠️ 图片是长缓存（immutable, max-age=1y），换图后必须提升 PHOTO_V，
    否则浏览器/CDN 会继续用旧图（URL 不变就不会重新请求）。 */
 const PHOTO_V = 'v2';
+const MOBILE_V = 'v1';
 const PH = (id) => `/photos/${id}.jpg?v=${PHOTO_V}`;
 const PH2 = (id) => `/photos/2x/${id}.jpg?v=${PHOTO_V}`;
 /* 每档带一张备选图（加载失败时依次尝试） */
 const tier = (id, altId) => ({ urls: [PH(id), PH(altId)], urls2x: [PH2(id), PH2(altId)] });
 
+const mobile = (file, mobilePosition) => ({
+  mobileImage: `/scenes/mobile/${file}.webp?v=${MOBILE_V}`,
+  mobilePosition,
+});
+
 export const PERIOD_PHOTOS = {
-  dawn:      { label: '山谷晨光', ...tier('dawn', 'morning') },
-  morning:   { label: '林间晨光', ...tier('morning', 'dawn') },
-  noon:      { label: '晴日山湖', ...tier('noon', 'morning') },
-  afternoon: { label: '蔚海悬崖', ...tier('afternoon', 'noon') },
-  sunset:    { label: '雪峰晚霞', ...tier('sunset', 'dusk') },
-  dusk:      { label: '海上黄昏', ...tier('dusk', 'sunset') },
-  night:     { label: '星空山野', ...tier('night', 'midnight') },
-  midnight:  { label: '银河之夜', ...tier('midnight', 'night') },
+  dawn:      { label: '山谷晨光', ...tier('dawn', 'morning'), ...mobile('morning', '42% 42%') },
+  morning:   { label: '林间晨光', ...tier('morning', 'dawn'), ...mobile('forenoon', 'center 46%') },
+  noon:      { label: '晴日山湖', ...tier('noon', 'morning'), ...mobile('noon', '48% 38%') },
+  afternoon: { label: '蔚海悬崖', ...tier('afternoon', 'noon'), ...mobile('afternoon', '55% 50%') },
+  sunset:    { label: '雪峰晚霞', ...tier('sunset', 'dusk'), ...mobile('sunset', '44% 32%') },
+  dusk:      { label: '海上黄昏', ...tier('dusk', 'sunset'), ...mobile('dusk', 'center 54%') },
+  night:     { label: '星空山野', ...tier('night', 'midnight'), ...mobile('night', '53% 46%') },
+  midnight:  { label: '银河之夜', ...tier('midnight', 'night'), ...mobile('midnight', '56% 42%') },
 };
 
 /* —— 清晰度分档 —— */
-export const PHOTO_QUALITY = { base: '高清', '2x': '2K' };
+export const PHOTO_QUALITY = { mobile: '竖屏', base: '高清', '2x': '2K' };
 
 /* 按视口宽度 × 像素密度选择档位：≥1900 设备像素才需要 2K，避免小屏浪费流量 */
 export function pickPhotoTier() {
   if (typeof window === 'undefined') return 'base';
+  if (window.matchMedia('(max-width: 768px), (orientation: portrait)').matches) return 'mobile';
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   return window.innerWidth * dpr >= 1900 ? '2x' : 'base';
 }
@@ -81,6 +88,7 @@ export function pickPhotoTier() {
 /* 取某时段的图片地址（按档位），无对应档位时回退基础档 */
 export function photoUrl(photo, t) {
   if (!photo) return null;
+  if (t === 'mobile' && photo.mobileImage) return photo.mobileImage;
   const list = t === '2x' && photo.urls2x?.length ? photo.urls2x : photo.urls;
   return list?.[0] || null;
 }
@@ -103,7 +111,7 @@ export const PLANS = {
     id: 'free', name: '免费', price: 0, period: '',
     tagline: '基础体验', features: [
       '4 种基础环境音',
-      '6 组音景预设',
+      '4 组基础音景预设',
       '番茄钟与目标日历',
       '附近路线推荐',
     ],

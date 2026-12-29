@@ -1,5 +1,6 @@
 {
   "note": "场景图片来自 Wikimedia Commons，遵循各自授权协议（CC / Public Domain），已本地压缩打包为两档。",
+  "mobile": "public/scenes/mobile/ 中的 9:16 WebP 取自以下同一场景的 2x 横图，重新取景、调整天空或前景留白并压缩，沿用原图许可。清晨 dawn 对应 morning.webp，上午 morning 对应 forenoon.webp，其余六张与 id 同名。",
   "items": [
     {
       "id": "dawn",

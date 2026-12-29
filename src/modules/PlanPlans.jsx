@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { GlassCard, GlassButton, SectionTitle } from '../components/ui';
+import {
+  CalendarDays, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck,
+  ListChecks, Plus, RotateCcw, Trash2, X,
+} from 'lucide-react';
+import { WarmHeading } from '../components/ui/Warm';
 
 /* ============================================================
    周期计划 — 学期 / 季度 / 周 / 自定义日期范围
@@ -10,11 +14,11 @@ import { GlassCard, GlassButton, SectionTitle } from '../components/ui';
 
 const STORE_KEY = 'sound-path-plans-v1';
 
-export const PLAN_TYPES = {
-  semester: { label: '学期', color: '#f5a623' },
-  quarter:  { label: '季度', color: '#a78bfa' },
-  week:     { label: '周计划', color: '#34d399' },
-  custom:   { label: '自定义', color: '#4f7cff' },
+const PLAN_TYPES = {
+  week: { label: '周计划', quick: '本周', range: thisWeekRange },
+  semester: { label: '学期', quick: '本学期', range: thisSemesterRange },
+  quarter: { label: '季度', quick: '本季度', range: thisQuarterRange },
+  custom: { label: '自定义' },
 };
 
 function pad2(n) { return String(n).padStart(2, '0'); }
@@ -40,7 +44,8 @@ function thisSemesterRange() {
     return { start: `${now.getFullYear()}-02-25`, end: `${now.getFullYear()}-07-10` };
   }
   // 秋季学期：9月1日 - 次年1月15日
-  return { start: `${now.getFullYear()}-09-01`, end: `${now.getFullYear() + 1}-01-15` };
+  const year = m === 1 ? now.getFullYear() - 1 : now.getFullYear();
+  return { start: `${year}-09-01`, end: `${year + 1}-01-15` };
 }
 function thisQuarterRange() {
   const now = new Date();
@@ -59,7 +64,7 @@ function loadPlans() {
 }
 
 /* —— 数据 hook（供周期卡片与每日日历共享） —— */
-export function usePeriodPlans() {
+function usePeriodPlans() {
   const [plans, setPlans] = useState(loadPlans);
   useEffect(() => {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(plans)); } catch { /* 忽略 */ }
@@ -91,176 +96,273 @@ export function usePeriodPlans() {
   return { plans, addPlan, removePlan, addItem, toggleItem, removeItem, plansOnDate };
 }
 
-/* —— 周期计划卡片 —— */
+// The same editor handles daily goals and tasks inside a period.
+function Tasks({ items, add, toggle, remove, label, placeholder }) {
+  const [draft, setDraft] = useState('');
+  function submit(e) {
+    e.preventDefault();
+    if (!draft.trim()) return;
+    add(draft.trim());
+    setDraft('');
+  }
+  return (
+    <div className="plan-tasks">
+      <form className="plan-row" onSubmit={submit}>
+        <input className="plan-input" aria-label={label} placeholder={placeholder}
+          value={draft} onChange={e => setDraft(e.target.value)} />
+        <button type="submit" className="warm-btn warm-primary" disabled={!draft.trim()}>添加</button>
+      </form>
+      {!items.length && <p className="plan-empty"><ListChecks size={20} />写下想完成的第一件小事吧</p>}
+      {items.map(item => (
+        <div key={item.id} className="plan-task">
+          <button role="checkbox" aria-checked={item.done} onClick={() => toggle(item.id)}>
+            {item.done ? <CircleCheck size={20} /> : <Circle size={20} />}
+            <span>{item.text}</span>
+          </button>
+          <button aria-label={'删除目标 ' + item.text} onClick={() => remove(item.id)}><X size={16} /></button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TaskProgress({ items }) {
+  const done = items.filter(item => item.done).length;
+  return (
+    <div className="plan-row plan-progress">
+      <div aria-hidden="true"><span style={{ width: (items.length ? done / items.length : 0) * 100 + '%' }} /></div>
+      <span>已完成 {done} / {items.length}</span>
+    </div>
+  );
+}
+
+function PlanForm({ initialType, create }) {
+  const [title, setTitle] = useState('');
+  const [type, setType] = useState(initialType);
+  const [dates, setDates] = useState(PLAN_TYPES[initialType].range);
+  const { start, end } = dates;
+  const invalid = Boolean(start && end && end < start);
+
+  function chooseType(next) {
+    setType(next);
+    if (PLAN_TYPES[next].range) setDates(PLAN_TYPES[next].range());
+  }
+
+  return (
+    <form className="warm-card plan-form" onSubmit={e => {
+      e.preventDefault();
+      if (!invalid && title.trim() && start && end) create(title, type, start, end);
+    }}>
+      <div className="plan-chips" role="group" aria-label="计划类型">
+        {Object.entries(PLAN_TYPES).map(([id, meta]) => (
+          <button type="button" className="warm-btn" key={id}
+            aria-pressed={type === id} onClick={() => chooseType(id)}>{meta.quick || meta.label}</button>
+        ))}
+      </div>
+      <div className="plan-fields">
+        <label>计划名称
+          <input className="plan-input" value={title} required placeholder="例如，读完一本书"
+            onChange={e => setTitle(e.target.value)} />
+        </label>
+        <label>开始日期
+          <input className="plan-input" type="date" value={start} required
+            onChange={e => setDates({ ...dates, start: e.target.value })} />
+        </label>
+        <label>结束日期
+          <input className="plan-input" type="date" value={end} min={start} required
+            onChange={e => setDates({ ...dates, end: e.target.value })} />
+        </label>
+        <button type="submit" className="warm-btn warm-primary"
+          disabled={invalid || !title.trim() || !start || !end}>创建计划</button>
+      </div>
+      {invalid && <p role="alert">结束日期不能早于开始日期</p>}
+    </form>
+  );
+}
+
 export function PeriodPlans() {
-  const { plans, addPlan, removePlan, addItem, toggleItem, removeItem } = usePeriodPlans();
+  const { plans, addPlan, removePlan, addItem, toggleItem, removeItem, plansOnDate } = usePeriodPlans();
+  const [filter, setFilter] = useState('all');
   const [showForm, setShowForm] = useState(false);
   const [expanded, setExpanded] = useState(null);
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState('semester');
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
-  const [draft, setDraft] = useState(''); // 展开卡片的输入
+  const range = PLAN_TYPES[filter]?.range?.();
+  const visible = range ? plans.filter(p => p.start <= range.end && p.end >= range.start) : plans;
 
-  const applyQuick = (kind) => {
-    const r = kind === 'week' ? thisWeekRange()
-      : kind === 'semester' ? thisSemesterRange() : thisQuarterRange();
-    setType(kind);
-    setStart(r.start);
-    setEnd(r.end);
+  function create(title, type, start, end) {
+    addPlan(title, type, start, end);
+    setShowForm(false);
+    if (range && (start > range.end || end < range.start)) setFilter('all');
+  }
+
+  return (
+    <>
+      <section aria-label="周期计划">
+        <WarmHeading eyebrow="PERIOD PLAN" title="周期计划"
+          action={<button className={showForm ? 'warm-btn' : 'warm-btn warm-primary'}
+            aria-expanded={showForm} onClick={() => setShowForm(!showForm)}>
+            {showForm ? <><X size={17} />取消</> : <><Plus size={17} />新建周期计划</>}
+          </button>} />
+        {showForm ? <PlanForm initialType={filter === 'all' ? 'week' : filter} create={create} /> :
+          <div className="plan-chips" role="group" aria-label="筛选周期计划">
+            {['all', 'week', 'semester', 'quarter'].map(id => (
+              <button className="warm-btn" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+                {id === 'all' ? '全部' : PLAN_TYPES[id].quick}
+              </button>
+            ))}
+          </div>}
+        {!visible.length && !showForm && (
+          <p className="warm-card plan-empty"><CalendarRange size={22} />
+            {filter === 'all' ? '还没有周期计划' : PLAN_TYPES[filter].quick + '没有安排'}
+          </p>
+        )}
+        {visible.map(p => {
+          const isOpen = expanded === p.id;
+          return (
+            <article className="warm-card plan-period" key={p.id}>
+              <button className="plan-row plan-summary" onClick={() => setExpanded(isOpen ? null : p.id)}
+                aria-expanded={isOpen}>
+                <span className="warm-badge">{(PLAN_TYPES[p.type] || PLAN_TYPES.custom).label}</span>
+                <span className="plan-details">{p.title}<small>{p.start} — {p.end}</small></span>
+                <ChevronDown size={19} />
+              </button>
+              <TaskProgress items={p.items} />
+              {isOpen && <>
+                <Tasks items={p.items} add={text => addItem(p.id, text)}
+                  toggle={id => toggleItem(p.id, id)} remove={id => removeItem(p.id, id)}
+                  label="新增周期目标" placeholder="添加一项目标" />
+                <button className="warm-btn plan-remove" onClick={() => removePlan(p.id)}>
+                  <Trash2 size={15} />删除计划
+                </button>
+              </>}
+            </article>
+          );
+        })}
+      </section>
+      <GoalsCalendar plansOnDate={plansOnDate} />
+    </>
+  );
+}
+
+const GOAL_KEY = 'sound-path-goals-v2';
+const WEEK_CN = ['一', '二', '三', '四', '五', '六', '日'];
+
+/* 迁移旧版单日数据（sound-path-goals 数组）到按日期存储 */
+function migrateOld() {
+  try {
+    const old = JSON.parse(localStorage.getItem('sound-path-goals') || '[]');
+    if (Array.isArray(old) && old.length > 0) {
+      return { [keyOf(new Date())]: old };
+    }
+  } catch { /* 忽略旧数据 */ }
+  return {};
+}
+
+function loadGoals() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GOAL_KEY));
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  } catch { /* 忽略损坏数据 */ }
+  return migrateOld();
+}
+
+function GoalsCalendar({ plansOnDate }) {
+  const [byDate, setByDate] = useState(loadGoals);
+  // Follow the app clock over midnight unless the user is browsing another date.
+  const [dateOverride, setDateOverride] = useState(null);
+  const [monthOverride, setMonthOverride] = useState(null);
+  const today = new Date();
+  const todayKey = keyOf(today);
+  const selected = dateOverride ?? todayKey;
+  const view = monthOverride ?? { y: today.getFullYear(), m: today.getMonth() };
+  const relatedPlans = plansOnDate(selected);
+
+  useEffect(() => {
+    try { localStorage.setItem(GOAL_KEY, JSON.stringify(byDate)); } catch { /* 忽略 */ }
+  }, [byDate]);
+
+  const goals = byDate[selected] || [];
+
+  /* —— 目标操作 —— */
+  const add = (text) => {
+    const v = text.trim();
+    if (!v) return;
+    setByDate((m) => ({
+      ...m,
+      [selected]: [...(m[selected] || []), { id: Date.now(), text: v, done: false }],
+    }));
+  };
+  const toggleGoal = (id) => setByDate((m) => ({
+    ...m,
+    [selected]: (m[selected] || []).map((x) => (x.id === id ? { ...x, done: !x.done } : x)),
+  }));
+  const removeGoal = (id) => setByDate((m) => ({
+    ...m,
+    [selected]: (m[selected] || []).filter((x) => x.id !== id),
+  }));
+
+  /* —— 月历数据 —— */
+  const firstDay = new Date(view.y, view.m, 1);
+  const daysInMonth = new Date(view.y, view.m + 1, 0).getDate();
+  const lead = (firstDay.getDay() + 6) % 7; // 周一开头
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(view.y, view.m, d));
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const shiftMonth = (delta) => {
+    const d = new Date(view.y, view.m + delta, 1);
+    setMonthOverride({ y: d.getFullYear(), m: d.getMonth() });
   };
 
-  const submit = () => {
-    addPlan(title, type, start, end);
-    setTitle(''); setShowForm(false);
+  const isToday = selected === todayKey;
+  const sel = parseKey(selected);
+  const week = WEEK_CN[(sel.getDay() + 6) % 7];
+  const returnToday = () => {
+    setDateOverride(null);
+    setMonthOverride(null);
   };
 
   return (
-    <GlassCard className="fade-up" style={{ animationDelay: '0.04s' }}>
-      <SectionTitle icon="🗓️" tag="PERIOD · 周期" title="周期计划"
-        sub="学期、季度或任意日期的计划，再细化为每周、每日目标，层层落实。" />
-      <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-        <GlassButton variant="solid" onClick={() => setShowForm((s) => !s)}>
-          {showForm ? '收起' : '＋ 新建周期计划'}
-        </GlassButton>
-        {!showForm && (
-          <>
-            <GlassButton variant="glass" onClick={() => applyQuick('week')}>📅 本周</GlassButton>
-            <GlassButton variant="glass" onClick={() => applyQuick('semester')}>🎓 本学期</GlassButton>
-            <GlassButton variant="glass" onClick={() => applyQuick('quarter')}>📆 本季度</GlassButton>
-          </>
-        )}
-      </div>
-
-      {showForm && (
-        <div className="fade-in" style={{
-          padding: 16, borderRadius: 'var(--r-lg)', marginBottom: 16,
-          background: 'var(--glass-bg-weak)', border: '1px solid var(--glass-border)',
-          display: 'flex', flexDirection: 'column', gap: 12,
-        }}>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <input value={title} onChange={(e) => setTitle(e.target.value)}
-              placeholder="计划名称，如：2026 秋季学期 / 期末冲刺周…"
-              style={{ flex: 1, minWidth: 220, padding: '11px 16px', borderRadius: 12, fontSize: 14,
-                background: 'var(--glass-bg-weak)', border: '1px solid var(--glass-border)',
-                color: 'var(--text-1)' }} />
-            <select value={type} onChange={(e) => setType(e.target.value)}
-              style={{ padding: '11px 14px', borderRadius: 12, fontSize: 14,
-                background: 'var(--glass-bg-weak)', border: '1px solid var(--glass-border)',
-                color: 'var(--text-1)', cursor: 'pointer' }}>
-              {Object.entries(PLAN_TYPES).map(([k, v]) => (
-                <option key={k} value={k}>{v.label}</option>
-              ))}
-            </select>
+    <section aria-label="目标日历">
+      <WarmHeading eyebrow="DAILY GOALS" title="目标日历"
+        action={(!isToday || view.y !== today.getFullYear() || view.m !== today.getMonth()) &&
+          <button className="warm-btn" onClick={returnToday}><RotateCcw size={16} />回到今天</button>} />
+      <div className="warm-grid plan-calendar">
+        <div className="warm-card plan-month">
+          <div className="plan-row">
+            <button aria-label="上一个月" onClick={() => shiftMonth(-1)}><ChevronLeft size={19} /></button>
+            <h3>{view.y} 年 {view.m + 1} 月</h3>
+            <button aria-label="下一个月" onClick={() => shiftMonth(1)}><ChevronRight size={19} /></button>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <label style={{ fontSize: 13, color: 'var(--text-2)' }}>开始
-              <input type="date" value={start} onChange={(e) => setStart(e.target.value)}
-                style={{ marginLeft: 8, padding: '9px 12px', borderRadius: 10, fontSize: 13.5,
-                  background: 'var(--glass-bg-weak)', border: '1px solid var(--glass-border)',
-                  color: 'var(--text-1)', colorScheme: 'dark' }} />
-            </label>
-            <label style={{ fontSize: 13, color: 'var(--text-2)' }}>结束
-              <input type="date" value={end} onChange={(e) => setEnd(e.target.value)}
-                style={{ marginLeft: 8, padding: '9px 12px', borderRadius: 10, fontSize: 13.5,
-                  background: 'var(--glass-bg-weak)', border: '1px solid var(--glass-border)',
-                  color: 'var(--text-1)', colorScheme: 'dark' }} />
-            </label>
-            <GlassButton variant="ghost" onClick={() => applyQuick(type)}>用当前{PLAN_TYPES[type].label}范围</GlassButton>
-          </div>
-          <div>
-            <GlassButton variant="gold" onClick={submit} disabled={!title.trim() || !start || !end}>创建计划</GlassButton>
-          </div>
-        </div>
-      )}
-
-      {plans.length === 0 && !showForm ? (
-        <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-3)', fontSize: 13 }}>
-          还没有周期计划。点击「本周 / 本学期 / 本季度」快速创建，或新建自定义日期范围 🌱
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {plans.map((p) => {
-            const meta = PLAN_TYPES[p.type] || PLAN_TYPES.custom;
-            const done = p.items.filter((x) => x.done).length;
-            const pct = p.items.length ? done / p.items.length : 0;
-            const isOpen = expanded === p.id;
-            const rangeText = `${p.start.slice(5).replace('-', '/')} — ${p.end.slice(5).replace('-', '/')}`;
-            return (
-              <div key={p.id} style={{
-                borderRadius: 'var(--r-lg)', overflow: 'hidden',
-                border: '1px solid var(--glass-border)',
-                background: 'var(--glass-bg-weak)',
-              }}>
-                <button onClick={() => setExpanded(isOpen ? null : p.id)} style={{
-                  width: '100%', padding: '14px 18px', cursor: 'pointer', textAlign: 'left',
-                  display: 'flex', alignItems: 'center', gap: 12, color: 'var(--text-1)',
-                }}>
-                  <span style={{
-                    fontSize: 11, fontWeight: 700, color: '#fff', flexShrink: 0,
-                    background: meta.color, padding: '4px 10px', borderRadius: 999,
-                  }}>{meta.label}</span>
-                  <span style={{ flex: 1, fontSize: 15, fontWeight: 650 }}>{p.title}</span>
-                  <span style={{ fontSize: 12, color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
-                    {rangeText} · {p.items.length} 项
-                  </span>
-                  <span style={{ fontSize: 13, color: 'var(--text-2)', transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s ease' }}>›</span>
+          <div className="plan-days">
+            {WEEK_CN.map(day => <span key={day}>{day}</span>)}
+            {cells.map((d, i) => {
+              if (!d) return <div key={i} />;
+              const key = keyOf(d);
+              const hasGoals = Boolean(byDate[key]?.length);
+              return (
+                <button key={key} onClick={() => key === todayKey ? returnToday() : setDateOverride(key)} aria-pressed={key === selected}
+                  aria-current={key === todayKey ? 'date' : undefined}
+                  aria-label={`${d.getMonth() + 1}月${d.getDate()}日${hasGoals ? '（有计划）' : ''}`}>
+                  {d.getDate()}{hasGoals && <i />}
                 </button>
-                <div style={{ height: 4, background: 'rgba(120,140,180,0.2)' }}>
-                  <div style={{ height: '100%', width: `${pct * 100}%`, background: meta.color, transition: 'width 0.4s ease' }} />
-                </div>
-
-                {isOpen && (
-                  <div className="fade-in" style={{ padding: '4px 18px 16px' }}>
-                    <div style={{ display: 'flex', gap: 8, margin: '10px 0' }}>
-                      <input value={draft} onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { addItem(p.id, draft); setDraft(''); } }}
-                        placeholder={`添加「${p.title}」的目标…`}
-                        style={{ flex: 1, padding: '10px 14px', borderRadius: 10, fontSize: 13.5,
-                          background: 'var(--glass-bg-weak)', border: '1px solid var(--glass-border)',
-                          color: 'var(--text-1)' }} />
-                      <GlassButton size="sm" variant="solid"
-                        onClick={() => { addItem(p.id, draft); setDraft(''); }}>添加</GlassButton>
-                      <GlassButton size="sm" variant="ghost" onClick={() => removePlan(p.id)}>删除</GlassButton>
-                    </div>
-                    {p.items.length === 0 ? (
-                      <div style={{ padding: '12px 0', fontSize: 12.5, color: 'var(--text-3)' }}>
-                        还没有目标，写下这个大计划里的第一件事。
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {p.items.map((it) => (
-                          <div key={it.id} style={{
-                            display: 'flex', alignItems: 'center', gap: 12,
-                            padding: '10px 12px', borderRadius: 12,
-                            background: 'var(--glass-bg-weak)', border: '1px solid var(--glass-border)',
-                            opacity: it.done ? 0.7 : 1,
-                          }}>
-                            <button onClick={() => toggleItem(p.id, it.id)} style={{
-                              width: 24, height: 24, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
-                              display: 'grid', placeItems: 'center', fontSize: 12,
-                              background: it.done ? meta.color : 'transparent',
-                              border: `2px solid ${it.done ? 'transparent' : 'rgba(120,140,180,0.5)'}`,
-                              color: '#fff', transition: 'all 0.2s ease',
-                            }}>{it.done && '✓'}</button>
-                            <span style={{
-                              flex: 1, fontSize: 14, lineHeight: 1.5,
-                              textDecoration: it.done ? 'line-through' : 'none',
-                              color: it.done ? 'var(--text-3)' : 'var(--text-1)',
-                            }}>{it.text}</span>
-                            <button onClick={() => removeItem(p.id, it.id)}
-                              style={{ color: 'var(--text-3)', fontSize: 13, cursor: 'pointer', padding: 4 }}>✕</button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          <p className="plan-legend"><i />有计划</p>
         </div>
-      )}
-    </GlassCard>
+        <div className="warm-card plan-goals">
+          <h3>{isToday && '今天 · '}{sel.getMonth() + 1} 月 {sel.getDate()} 日 · 星期{week}</h3>
+          {relatedPlans.length > 0 && <div className="plan-related">
+            {relatedPlans.map(p => <span key={p.id} className="warm-badge">
+              <CalendarDays size={14} /><span>{p.title}</span>
+            </span>)}
+          </div>}
+          {goals.length > 0 && <TaskProgress items={goals} />}
+          <Tasks key={selected} items={goals} add={add} toggle={toggleGoal} remove={removeGoal}
+            label="新增计划内容" placeholder={isToday ? '写下今天的计划' : selected < todayKey ? '补充当天记录' : '提前写下计划'} />
+        </div>
+      </div>
+    </section>
   );
 }

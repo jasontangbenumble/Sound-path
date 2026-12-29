@@ -1,54 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
-import { GlassCard, GlassButton, GlassSlider, SectionTitle } from '../components/ui';
+import {
+  Activity, Bike, Check, Dumbbell, Flag, Footprints, Headphones, MapPin,
+  Mountain, Navigation, Pause, Play, RotateCcw, Square,
+} from 'lucide-react';
+import { SubpageBackdrop, WarmHeading, WarmSlider } from '../components/ui/Warm';
 import { useSoundEngine, engine, SOUNDS } from '../audio/engine';
 import Meditation from './Meditation';
-import TiltCard from '../motion/TiltCard';
-
-/* ============================================================
-   运动模块 — 音乐适配运动 / 秒表 / 附近路线推荐
-   健身 / 骑行 / 爬山 / 跑步，配节奏音景与节拍器
-   ============================================================ */
+import '../styles/sport.css';
 
 const SPORTS = [
   {
-    id: 'gym', name: '健身', emoji: '🏋️', color: '#ff7a9d',
-    desc: '力量训练 / 高强度间歇', bpm: 128,
-    tips: '节奏感强的节拍帮你数呼吸与组间间隔，白噪音隔离健身房的嘈杂。',
+    id: 'gym', name: '健身', Icon: Dumbbell, bpm: 128,
+    desc: '力量训练与间歇练习',
+    tips: '听着篝火的轻响，跟随节拍拍数，留意每组动作之间的呼吸。',
     sounds: { whiteNoise: 0.5, fire: 0.3 },
   },
   {
-    id: 'cycling', name: '骑行', emoji: '🚴', color: '#4f7cff',
-    desc: '公路 / 山地 / 通勤', bpm: 112,
-    tips: '踏频稳定的节拍让你保持均匀输出，山风音景与户外融为一体。',
+    id: 'cycling', name: '骑行', Icon: Bike, bpm: 112,
+    desc: '公路、山地与通勤',
+    tips: '把轻柔的风声带进骑行，找一个能让双脚平稳交替的节奏。',
     sounds: { pinkNoise: 0.45, wind: 0.4 },
   },
   {
-    id: 'hiking', name: '爬山', emoji: '🥾', color: '#34d399',
-    desc: '徒步 / 登山 / 越野', bpm: 100,
-    tips: '舒缓的溪流与自然音陪伴漫长爬升，节奏提示保持稳定步频。',
+    id: 'hiking', name: '爬山', Icon: Mountain, bpm: 100,
+    desc: '徒步、登山与越野',
+    tips: '听溪流与虫鸣，在缓缓的节拍中找到适合自己的上坡步幅。',
     sounds: { stream: 0.5, crickets: 0.3 },
   },
   {
-    id: 'running', name: '跑步', emoji: '🏃', color: '#f5a623',
-    desc: '慢跑 / 节奏跑 / 长距离', bpm: 158,
-    tips: '稳定的节拍器对齐步频（180 步/分最佳），海浪声景陪你跑完每一公里。',
+    id: 'running', name: '跑步', Icon: Footprints, bpm: 158,
+    desc: '慢跑与长距离训练',
+    tips: '让脚步落在节拍上，听雨声和海浪交叠，陪你跑过每一公里。',
     sounds: { rain: 0.5, waves: 0.4 },
   },
 ];
 
 /* —— 节拍器：Web Audio 合成节拍 —— */
 function useMetronome(bpm, enabled) {
-  const timerRef = useRef(null);
-  const ctxRef = useRef(null);
-
   useEffect(() => {
-    if (!enabled) return;
-    engine.ensure();
-    ctxRef.current = engine.ctx;
+    if (!enabled || !engine.ensure()) return;
+    const ctx = engine.ctx;
     const interval = 60 / bpm * 1000;
     const playTick = (strong) => {
-      const ctx = ctxRef.current;
-      if (!ctx) return;
       const osc = ctx.createOscillator();
       osc.type = 'sine';
       osc.frequency.value = strong ? 880 : 660;
@@ -63,14 +56,12 @@ function useMetronome(bpm, enabled) {
     };
     let beat = 0;
     playTick(true);
-    timerRef.current = setInterval(() => {
+    const intervalId = setInterval(() => {
       beat++;
       playTick(beat % 4 === 0);
     }, interval);
-    return () => clearInterval(timerRef.current);
+    return () => clearInterval(intervalId);
   }, [bpm, enabled]);
-
-  return null;
 }
 
 /* —— 运动秒表 —— */
@@ -99,30 +90,34 @@ function Stopwatch() {
   };
 
   return (
-    <div style={{ textAlign: 'center' }}>
-      <div className="stopwatch-digits">{fmt(ms)}</div>
-      <div style={{ marginTop: 'var(--sp-4)', display: 'flex', gap: 'var(--sp-2)', justifyContent: 'center', flexWrap: 'wrap' }}>
-        {!running ? (
-          <GlassButton variant="solid" onClick={() => { baseRef.current = ms; setRunning(true); }}>▶ 开始</GlassButton>
-        ) : (
-          <GlassButton variant="glass" onClick={() => { baseRef.current = ms; setRunning(false); }}>❚❚ 暂停</GlassButton>
-        )}
-        {running && (
-          <GlassButton variant="glass" onClick={() => setLaps((l) => [...l, ms])}>⏱ 记圈</GlassButton>
-        )}
-        <GlassButton variant="ghost" onClick={() => { setRunning(false); setMs(0); setLaps([]); }}>↺ 重置</GlassButton>
-      </div>
-      {laps.length > 0 && (
-        <div className="lap-list">
-          {laps.map((l, i) => (
-            <div key={i} className="lap-row">
-              <span style={{ color: 'var(--text-3)' }}>第 {i + 1} 圈</span>
-              <span className="tabular">{fmt(l)}</span>
-            </div>
-          ))}
+    <section className="sport-tool">
+      <WarmHeading eyebrow="STOPWATCH" title="运动计时" />
+      <div className="warm-card sport-watch">
+        <time className="sport-time" role="timer">{fmt(ms)}</time>
+        <div className="sport-actions">
+          <button className={running ? 'warm-btn' : 'warm-btn warm-primary'}
+            onClick={() => { baseRef.current = ms; setRunning(!running); }}>
+            {running ? <><Pause size={16} />暂停</> : <><Play size={16} />{ms ? '继续' : '开始'}</>}
+          </button>
+          {running && (
+            <button className="warm-btn" onClick={() => setLaps((l) => [...l, ms])}>
+              <Flag size={16} />记圈
+            </button>
+          )}
+          <button className="warm-btn warm-icon-btn" aria-label="重置秒表" title="重置秒表"
+            onClick={() => { setRunning(false); setMs(0); setLaps([]); }}>
+            <RotateCcw size={16} />
+          </button>
         </div>
-      )}
-    </div>
+        {laps.length > 0 && (
+          <ol className="sport-laps" aria-label="记圈时间">
+            {laps.map((l, i) => (
+              <li key={i}>第 {i + 1} 圈<time>{fmt(l)}</time></li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -191,7 +186,6 @@ function NearbyRoutes() {
             throw new Error('empty');
           }
         } catch {
-          setRoutes(FEATURED_ROUTES);
           setStatus('fallback');
         }
       },
@@ -200,138 +194,127 @@ function NearbyRoutes() {
     );
   };
 
+  const showExamples = status === 'denied' || status === 'fallback';
   return (
-    <div>
-      <div style={{ display: 'flex', gap: 'var(--sp-3)', alignItems: 'center', flexWrap: 'wrap', marginBottom: 'var(--sp-2)' }}>
-        <GlassButton variant="solid" onClick={locate} disabled={status === 'locating'}>
-          {status === 'locating' ? '定位中…' : '📍 定位我的位置'}
-        </GlassButton>
-        {status === 'denied' && <span className="route-status" data-tone="warn">定位被拒绝或不可用，以下为精选路线</span>}
-        {status === 'fallback' && <span className="route-status" data-tone="muted">附近实时路线暂不可用，以下为精选路线</span>}
-        {status === 'done' && <span className="route-status" data-tone="ok">已找到附近路线 ✓</span>}
+    <section className="sport-tool">
+      <WarmHeading eyebrow="NEARBY ROUTES" title="附近路线" />
+      <div className="warm-card sport-routes">
+        <MapPin size={24} />
+        <p role="status">
+          {status === 'idle' && '允许定位后，通过 OpenStreetMap 查找附近的骑行、徒步和跑步路线。'}
+          {status === 'locating' && '正在查找附近路线…'}
+          {status === 'denied' && '暂时无法定位，以下为示例路线。'}
+          {status === 'fallback' && '附近实时路线暂不可用，以下为示例路线。'}
+          {status === 'done' && '已找到附近路线'}
+          {city && <span>{city}</span>}
+        </p>
+        <button className="warm-btn" onClick={locate} disabled={status === 'locating'}>
+          <Navigation size={16} />{status === 'locating' ? '定位中…' : '定位我的位置'}
+        </button>
+        {(showExamples || routes.length > 0) && (
+          <ul className="sport-route-list">
+            {(showExamples ? FEATURED_ROUTES : routes).map((r, i) => {
+              const Icon = SPORTS.find(s => s.id === r.type).Icon;
+              return (
+                <li key={i}>
+                  <div><Icon size={17} />{r.name}</div>
+                  <span>{r.km} · {r.level} · {r.note}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
-      {city && (
-        <div style={{ fontSize: 'var(--fs-3)', color: 'var(--text-2)', margin: 'var(--sp-1) 0 var(--sp-3)' }}>
-          当前位置：{city}
-        </div>
-      )}
-      {status !== 'idle' && status !== 'locating' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 'var(--sp-3)' }}>
-          {routes.map((r, i) => (
-            <div key={`${r.name}${i}`} className="route-card fade-up" style={{ animationDelay: `${i * 0.05}s` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
-                <span style={{ fontSize: 18 }} aria-hidden="true">{r.type === 'cycling' ? '🚴' : r.type === 'hiking' ? '🥾' : '🏃'}</span>
-                <span style={{ fontSize: 'var(--fs-4)', fontWeight: 650, flex: 1 }}>{r.name}</span>
-              </div>
-              <div style={{ marginTop: 'var(--sp-2)', display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap' }}>
-                <span className="route-chip" data-kind="km">{r.km}</span>
-                <span className="route-chip" data-kind="level">{r.level}</span>
-              </div>
-              <div style={{ marginTop: 'var(--sp-1)', fontSize: 'var(--fs-2)', color: 'var(--text-3)', lineHeight: 1.6 }}>{r.note}</div>
-            </div>
-          ))}
-        </div>
-      )}
-      {status === 'idle' && (
-        <div style={{ padding: 'var(--sp-3) 0', fontSize: 'var(--fs-3)', color: 'var(--text-3)', lineHeight: 1.8 }}>
-          点击上方按钮授权定位，即可看到你附近的骑行、徒步与跑步路线。
-          <br />（定位与路线数据来自 OpenStreetMap，仅用于展示；无法定位时会展示精选路线）
-        </div>
-      )}
-    </div>
+    </section>
   );
 }
 
-/* —— 运动模块主界面 —— */
-export default function Sport() {
-  const { playing, toggle, setVolume, stopAll } = useSoundEngine();
-  const [active, setActive] = useState(SPORTS[3].id); // 默认跑步
-  const [bpm, setBpm] = useState(SPORTS[3].bpm);
-  const [metroOn, setMetroOn] = useState(false);
+function RhythmConsole({ sport, bpm, setBpm, metroOn, setMetroOn }) {
+  const { playing, play, setVolume, stopAll } = useSoundEngine();
+  const sources = Object.keys(sport.sounds);
+  const listening = sources.every(id => playing[id]) && sources.length === Object.keys(playing).length;
 
-  const sport = SPORTS.find((s) => s.id === active);
-
-  const selectSport = (s) => {
-    setActive(s.id);
-    setBpm(s.bpm);
-    setMetroOn(false);
+  function toggleSoundscape() {
     stopAll();
-  };
-
-  const playSoundscape = () => {
-    stopAll();
-    Object.entries(sport.sounds).forEach(([id, vol]) => {
-      const meta = SOUNDS[id];
-      if (!meta) return;
-      if (!meta.free) { /* 付费音源同样可试听一次 */ }
-      setVolume(id, vol);
-      toggle(id);
-    });
-  };
+    if (listening) return;
+    // Sport recommendations include previews of all their original tracks.
+    for (const [id, volume] of Object.entries(sport.sounds)) {
+      setVolume(id, volume);
+      play(id);
+    }
+  }
 
   useMetronome(bpm, metroOn);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-6)' }}>
-      <GlassCard className="fade-up">
-        <SectionTitle icon="🚴" tag="SPORT · 运动" title="运动 · 律动声途"
-          sub="让音乐与节奏陪你运动：健身、骑行、爬山、跑步，各有专属音景与节拍。" />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(196px, 1fr))', gap: 'var(--sp-3)' }}>
-          {SPORTS.map((s, i) => (
-            <TiltCard key={s.id} as="button" max={8} onClick={() => selectSport(s)}
-              className="sport-card fade-up" data-active={active === s.id ? 'true' : 'false'}
-              style={{ '--sport-color': s.color, animationDelay: `${i * 0.05}s` }}>
-              <div className="sport-emoji" aria-hidden="true">{s.emoji}</div>
-              <div style={{ marginTop: 'var(--sp-3)', fontSize: 'var(--fs-6)', fontWeight: 700 }}>{s.name}</div>
-              <div style={{ marginTop: 3, fontSize: 'var(--fs-2)', color: 'var(--text-3)' }}>{s.desc}</div>
-              <div className="sport-bpm">♪ {s.bpm} BPM</div>
-            </TiltCard>
-          ))}
+    <div className="warm-card sport-console">
+      <div className="sport-listening">
+        <h3><Headphones size={20} />{sport.name}音景</h3>
+        <p className="sport-sources">{sources.map(id => SOUNDS[id].name).join(' · ')}</p>
+        <p className="sport-tip">{sport.tips}</p>
+        <button className={listening ? 'warm-btn' : 'warm-btn warm-primary'}
+          aria-pressed={listening} onClick={toggleSoundscape}>
+          {listening ? <><Square size={16} />停止音景</> : <><Play size={16} />播放推荐音景</>}
+        </button>
+      </div>
+      <div className="sport-meter">
+        <div className="sport-pace">
+          <h3><Activity size={20} />节拍器</h3>
+          <output>
+            <span className="sport-beat" key={bpm + '-' + metroOn} data-on={metroOn}
+              style={{ animationDuration: 60 / bpm + 's' }} aria-hidden="true" />
+            {bpm}<small>BPM</small>
+          </output>
         </div>
-
-        {/* 当前运动详情 */}
-        <div className="fade-up sport-detail" key={sport.id}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 26 }} aria-hidden="true">{sport.emoji}</span>
-            <span style={{ fontSize: 'var(--fs-6)', fontWeight: 700 }}>{sport.name} · 专属音景</span>
-            <span style={{ fontSize: 'var(--fs-3)', color: 'var(--text-3)', flex: 1, minWidth: 180 }}>
-              {Object.entries(sport.sounds).map(([id]) => SOUNDS[id]?.name).join(' + ')}
-            </span>
-            <GlassButton variant="solid" onClick={playSoundscape}>
-              {Object.keys(sport.sounds).some((id) => playing[id]) ? '🔊 音景播放中' : '▶ 播放推荐音景'}
-            </GlassButton>
-          </div>
-          <p style={{ marginTop: 'var(--sp-3)', fontSize: 'var(--fs-3)', color: 'var(--text-2)', lineHeight: 1.8 }}>{sport.tips}</p>
-
-          {/* 节拍器 */}
-          <div className="metronome-panel">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 'var(--fs-4)', fontWeight: 650 }}>🎵 节拍器</span>
-              <div style={{ width: 240, flex: '1 1 200px', maxWidth: 280 }}>
-                <GlassSlider label="BPM" value={bpm} min={60} max={200} step={1}
-                  hint={`${bpm} BPM`} onChange={setBpm} />
-              </div>
-              <GlassButton variant={metroOn ? 'glass' : 'gold'} onClick={() => setMetroOn((v) => !v)}>
-                {metroOn ? '❚❚ 停止节拍' : '▶ 开始节拍'}
-              </GlassButton>
-            </div>
+        <div className="sport-scale">
+          <WarmSlider label="节拍速度 BPM" min={60} max={200} step={1} value={bpm} onChange={setBpm} />
+          <div aria-hidden="true">
+            <span>60</span><span>95</span><span>130</span><span>165</span><span>200</span>
           </div>
         </div>
-      </GlassCard>
-
-      <Meditation />
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'var(--sp-5)' }}>
-        <GlassCard className="fade-up" style={{ animationDelay: '0.08s' }}>
-          <SectionTitle icon="⏱️" tag="TIMER · 计时" title="运动计时" sub="记录每次训练的用时与圈数。" />
-          <Stopwatch />
-        </GlassCard>
-
-        <GlassCard className="fade-up" style={{ animationDelay: '0.12s' }}>
-          <SectionTitle icon="🗺️" tag="ROUTES · 路线" title="附近路线" sub="按你的位置推荐附近的骑行、徒步与跑步路线。" />
-          <NearbyRoutes />
-        </GlassCard>
+        <button className="warm-btn" aria-pressed={metroOn} onClick={() => setMetroOn(!metroOn)}>
+          {metroOn ? <><Pause size={16} />停止节拍</> : <><Play size={16} />开始节拍</>}
+        </button>
       </div>
     </div>
+  );
+}
+
+export default function Sport() {
+  const [sport, setSport] = useState(SPORTS[3]);
+  const [bpm, setBpm] = useState(sport.bpm);
+  const [metroOn, setMetroOn] = useState(false);
+
+  function selectSport(next) {
+    setSport(next);
+    setBpm(next.bpm);
+    setMetroOn(false);
+    engine.stopAll();
+  }
+
+  return (
+    <SubpageBackdrop className="sport-page">
+      <section>
+        <WarmHeading eyebrow="RHYTHM & SPORT" title="运动 · 律动声途" />
+        <div className="warm-grid sport-modes" role="group" aria-label="运动模式">
+          {SPORTS.map(({ id, name, Icon, desc, bpm: pace }, i) => (
+            <button key={id} className="warm-card sport-mode" aria-pressed={sport.id === id}
+              onClick={() => selectSport(SPORTS[i])}>
+              <span className="warm-icon"><Icon size={22} /></span>
+              <strong>{name}</strong>
+              <span className="sport-mode-pace">{pace} BPM</span>
+              <span className="sport-mode-note">{desc}</span>
+              {sport.id === id && <Check className="sport-check" size={16} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+        <RhythmConsole sport={sport} bpm={bpm} setBpm={setBpm} metroOn={metroOn} setMetroOn={setMetroOn} />
+      </section>
+      <Meditation onStart={() => setMetroOn(false)} />
+      <div className="sport-tools">
+        <Stopwatch />
+        <NearbyRoutes />
+      </div>
+    </SubpageBackdrop>
   );
 }

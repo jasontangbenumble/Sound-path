@@ -11,14 +11,30 @@
     "deploy": "vite build && npx edgeone makers deploy dist -n sound-path-overseas -a overseas -e production"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.17",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "camera-controls": "^2.9.0",
+    "idb": "^8.0.0",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.460.0",
+    "n8ao": "^2.1.2",
+    "postprocessing": "^6.36.6",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "three": "^0.170.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^6.0.4",
+    "autoprefixer": "^10.4.20",
     "oxlint": "^1.75.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
     "vite": "^8.2.0"
   }
 }

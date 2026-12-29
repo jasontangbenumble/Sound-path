@@ -1,183 +1,191 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  useApp, PERIOD_LIST, PERIOD_SOUNDSCAPES, PERIOD_PHOTOS, PHOTO_QUALITY, pickPhotoTier, photoUrl,
-} from '../store/AppContext';
-import { GlassButton } from '../components/ui';
-import { useSoundEngine, SOUNDS } from '../audio/engine';
-import TiltCard from '../motion/TiltCard';
-import { useSpotlight } from '../motion/use3d';
+  ChevronDown, ChevronUp, Maximize, Moon, MoonStar, Music2,
+  Sun, Sunrise, Sunset, Timer,
+} from 'lucide-react';
+import { useApp, PERIOD_LIST, PERIOD_PHOTOS } from '../store/AppContext';
+import { timerLabel } from '../store/sceneFocus';
+import { Player, Range, ScenePanel, VolumeIcon } from '../components/SceneControls';
 
-/* ============================================================
-   场景模块 —— 「场景即界面」
-   整屏是当前时段的实景；UI 只保留：
-   · 顶部一行问候与今日数据
-   · 中央一块薄玻璃面板（SCENE / 选择此刻的场景 + 场景缩略图网格）
-   · 右侧竖向药丸导轨（静室 / 音景 / 自动 / 音量）
-   ============================================================ */
+const NOTES = {
+  dawn:      [Sunrise, '雾气慢慢散开，新的一天不必急着开始。'],
+  morning:   [Sun, '听风穿过树梢，让阳光落在肩上。'],
+  noon:      [Sun, '在山与水之间，留一会儿时间给自己。'],
+  afternoon: [Sun, '把心事交给海风，听海浪轻轻靠岸。'],
+  sunset:    [Sunset, '今天的最后一束光，也为你停留。'],
+  dusk:      [Sunset, '让潮水带走奔忙，把黄昏留给自己。'],
+  night:     [Moon, '夜色落在山野，也落在安静的呼吸里。'],
+  midnight:  [MoonStar, '星河缓缓流过，今晚就安心睡吧。'],
+};
 
-const pad2 = (n) => String(n).padStart(2, '0');
+function greeting(hour) {
+  if (hour < 6 || hour >= 22) return '夜深了';
+  if (hour < 9) return '早上好';
+  if (hour < 12) return '上午好';
+  if (hour < 14) return '中午好';
+  return hour < 18 ? '下午好' : '晚上好';
+}
 
-export default function Scene() {
-  const {
-    period, beijingTime, periodOverride, setPeriodOverride, resetPeriod, state, setFocusMode,
-  } = useApp();
-  const { playing, toggle, stopAll, masterVol, setMaster } = useSoundEngine();
-  const isMember = state.plan !== 'free';
-  const panelRef = useSpotlight();
+function Stats({ time, stats, Icon }) {
+  const data = [
+    ['今日专注', stats.focus, stats.focus + ' 次'],
+    ['今日完成', stats.done, stats.total ? stats.done + '/' + stats.total : '0'],
+    ['进行中计划', stats.plans, stats.plans],
+  ];
+  return (
+    <div className="sp-stats sp-glass" role="group" aria-label="北京时间和今日统计">
+      <time title="北京时间"><Icon size={18} />{time}</time>
+      {data.map(([label, count, value]) => (
+        <span key={label} data-zero={count === 0}>{label}<b>{value}</b></span>
+      ))}
+    </div>
+  );
+}
 
-  const [stats, setStats] = useState({ tomato: 0, done: 0, total: 0, plans: 0 });
-  // 当前设备使用的清晰度档位（缩略图仍用基础档，实际场景图按档位加载）
-  const [tier, setTier] = useState(pickPhotoTier);
+const hourText = hour => String(hour).padStart(2, '0') + ':00';
+
+function SceneDock({ collapse }) {
+  const { period, periodOverride, setPeriodOverride, resetPeriod } = useApp();
+  const track = useRef(null);
+  const selected = useRef(null);
+  const lastScene = useRef(period.id);
 
   useEffect(() => {
-    const onResize = () => setTier(pickPhotoTier());
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  // 今日数据（番茄 / 目标 / 周期计划），随时段与时间刷新
-  useEffect(() => {
-    try {
-      const t = parseInt(localStorage.getItem('sound-path-tomato-today') || '0', 10);
-      const goals = JSON.parse(localStorage.getItem('sound-path-goals-v2') || '{}');
-      const bj = new Date(Date.now() + 8 * 3600 * 1000);
-      const todayKey = `${bj.getUTCFullYear()}-${pad2(bj.getUTCMonth() + 1)}-${pad2(bj.getUTCDate())}`;
-      const list = goals[todayKey] || [];
-      const done = list.filter((g) => g.done).length;
-      const plans = JSON.parse(localStorage.getItem('sound-path-plans-v1') || '[]');
-      setStats({
-        tomato: Number.isFinite(t) ? t : 0,
-        done,
-        total: list.length,
-        plans: Array.isArray(plans) ? plans.length : 0,
-      });
-    } catch { /* 忽略损坏数据 */ }
-  }, [period.id, beijingTime]);
-
-  // 问候语与页面其余信息统一使用北京时间
-  const bjHour = new Date(Date.now() + 8 * 3600 * 1000).getUTCHours();
-  const greet = bjHour < 6 ? '夜深了' : bjHour < 9 ? '早上好' : bjHour < 12 ? '上午好' : bjHour < 14 ? '中午好'
-    : bjHour < 18 ? '下午好' : bjHour < 22 ? '晚上好' : '夜深了';
-
-  const suggested = PERIOD_SOUNDSCAPES[period.id] || [];
-  const unlockedSuggested = suggested.filter((id) => SOUNDS[id]?.free || isMember);
-  const suggestedNames = unlockedSuggested.map((id) => SOUNDS[id]?.name).join(' · ');
-  const suggestedPlaying = suggested.some((id) => playing[id]);
-
-  const playSuggested = () => {
-    if (suggestedPlaying) { stopAll(); return; }
-    stopAll();
-    unlockedSuggested.forEach((id) => toggle(id));
-  };
+    const row = track.current;
+    function center(animate = false) {
+      const card = selected.current;
+      if (!card || row.clientWidth >= row.scrollWidth) return;
+      const offset = card.parentElement.offsetLeft + card.offsetLeft + (card.offsetWidth - row.clientWidth) / 2;
+      const smooth = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      row.scrollTo({ left: offset, behavior: smooth ? 'smooth' : 'instant' });
+    }
+    center(lastScene.current !== period.id);
+    lastScene.current = period.id;
+    const resize = () => center();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [period.id]);
 
   return (
-    <div className="scene-mod">
-      {/* 顶部一行：问候 + 今日数据 */}
-      <header className="scene-head">
-        <div className="scene-head-left">
-          <h1 className="scene-greet">{greet}</h1>
-          <p className="scene-sub">
-            当前场景 <b>{period.label}</b> · {PERIOD_PHOTOS[period.id]?.label || '实景'}
-            {periodOverride ? '（手动选择）' : '（随时间自动流转）'}
-          </p>
-        </div>
-        <div className="scene-stats">
-          <span className="scene-stat">
-            <b>{beijingTime}</b><i>北京时间</i>
-          </span>
-          <span className="scene-stat">
-            <b>{pad2(stats.tomato)}</b><i>今日番茄</i>
-          </span>
-          <span className="scene-stat">
-            <b>{stats.total ? `${stats.done}/${stats.total}` : '00'}</b><i>今日完成</i>
-          </span>
-          <span className="scene-stat">
-            <b>{pad2(stats.plans)}</b><i>进行中计划</i>
-          </span>
-        </div>
-      </header>
-
-      <div className="scene-stage">
-        {/* 中央薄玻璃面板（带指针光斑与透视） */}
-        <section className="scene-panel spot-light scene-3d" ref={panelRef}>
-          <div className="scene-panel-head">
-            <span className="scene-step">SCENE</span>
-            <h2 className="scene-panel-title">选择此刻的场景</h2>
-            <p className="scene-panel-sub">
-              场景随北京时间自动流转；也可以手动挑一个，让当下换成你想要的光线与声音。
-              <span className="scene-quality-note">
-                高清素材 · 已按屏幕分辨率自动选择清晰度（当前 {PHOTO_QUALITY[tier]}）
-              </span>
-            </p>
-          </div>
-
-          <div className="scene-grid">
-            {PERIOD_LIST.map((p) => {
-              const active = p.id === period.id;
-              const photo = PERIOD_PHOTOS[p.id];
-              return (
-                <TiltCard
-                  as="button"
-                  key={p.id}
-                  max={9}
-                  className="scene-card"
-                  data-active={active ? 'true' : 'false'}
-                  onClick={() => setPeriodOverride(p.id)}
-                  aria-pressed={active}
-                  aria-label={`切换到${p.label}场景`}
-                  title={`${photo?.label || ''} · 高清 / 2K 素材`}>
-                  <span className="scene-card-thumb">
-                    <img src={photoUrl(photo, 'base')} alt="" loading="lazy" draggable={false} />
-                    <span className="scene-card-badge">2K</span>
-                    <span className="scene-card-time">
-                      {pad2(p.range[0])}:00–{pad2(p.range[1])}:00
-                    </span>
-                  </span>
-                  <span className="scene-card-body">
-                    <b>
-                      {p.label}
-                      {active && <em> · 当前</em>}
-                    </b>
-                    <i>{photo?.label || ''}</i>
-                  </span>
-                </TiltCard>
-              );
-            })}
-          </div>
-
-          <div className="scene-panel-foot">
-            <GlassButton variant={suggestedPlaying ? 'glass' : 'solid'} onClick={playSuggested}>
-              {suggestedPlaying ? '❚❚ 停止推荐音景' : `▶ 播放 ${period.label} 推荐音景`}
-            </GlassButton>
-            {periodOverride && (
-              <GlassButton variant="glass" onClick={() => resetPeriod()}>↺ 恢复自动时段</GlassButton>
-            )}
-            <span className="scene-panel-hint">推荐音景：{suggestedNames || '—'}</span>
-          </div>
-        </section>
-
-        {/* 右侧竖向药丸导轨 */}
-        <aside className="scene-rail" aria-label="快捷操作">
-          <button className="scene-rail-btn" onClick={() => setFocusMode(true)}
-            title="进入专注室（F）" aria-label="进入专注室">⛶</button>
-          <button className="scene-rail-btn" onClick={playSuggested}
-            data-on={suggestedPlaying ? 'true' : 'false'}
-            title={suggestedPlaying ? '停止音景' : '播放推荐音景'}
-            aria-label={suggestedPlaying ? '停止音景' : '播放推荐音景'}>♪</button>
-          <button className="scene-rail-btn" onClick={() => resetPeriod()}
-            disabled={!periodOverride}
-            title="恢复自动时段" aria-label="恢复自动时段">↺</button>
-          <div className="scene-rail-vol">
-            <span aria-hidden="true">🔈</span>
-            <input
-              type="range" min={0} max={1} step={0.02} value={masterVol}
-              onChange={(e) => setMaster(parseFloat(e.target.value))}
-              className="scene-rail-slider"
-              aria-label="总音量"
-            />
-          </div>
-        </aside>
+    <section className="sp-dock" aria-label="场景时间轴">
+      <div className="sp-dock-tools">
+        <button className="sp-auto" role="switch" aria-checked={!periodOverride}
+          title={periodOverride ? '恢复自动时段' : '固定当前时段'}
+          onClick={() => periodOverride ? resetPeriod() : setPeriodOverride(period.id)}>
+          <span className="sp-switch" aria-hidden="true"><i /></span>跟随时间
+        </button>
+        <button className="sp-fold" onClick={collapse} title="纯享观景模式" aria-label="收起场景条，进入纯享观景">
+          收起 <ChevronDown size={15} />
+        </button>
       </div>
-    </div>
+      <div className="sp-film" ref={track} onWheel={e => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
+      }}>
+        <div className="sp-frames">
+          {PERIOD_LIST.map(p => {
+            const active = period.id === p.id;
+            const time = hourText(p.range[0]);
+            return (
+              <button key={p.id} className="sp-frame" aria-pressed={active} ref={active ? selected : null}
+                onClick={() => setPeriodOverride(p.id)} aria-label={'切换到' + p.label + '场景'}
+                title={PERIOD_PHOTOS[p.id].label + ' · ' + time + ' – ' + hourText(p.range[1] % 24)}>
+                <span className="sp-track-time">{time}</span>
+                <span className="sp-thumb">
+                  <img src={'/gallery-assets/samples/mobile/' + p.id + '.webp'} alt="" draggable={false} />
+                  <span>{p.label}</span>
+                </span>
+              </button>
+            );
+          })}
+          <span className="sp-last" aria-hidden="true">05:00</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function Scene({ mix, timer, pure, setPure, disabled }) {
+  const { period, beijingTime } = useApp();
+  const [panel, setPanel] = useState(null);
+  const ownsFullscreen = useRef(false);
+  const [Icon, note] = NOTES[period.id];
+  const place = PERIOD_PHOTOS[period.id].label;
+  const openMixer = () => setPanel('mixer');
+
+  function expand() {
+    setPure(false);
+    if (ownsFullscreen.current && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    ownsFullscreen.current = false;
+  }
+
+  function fullscreen() {
+    setPure(true);
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) {
+      ownsFullscreen.current = true;
+      root.requestFullscreen().catch(() => { ownsFullscreen.current = false; });
+    }
+  }
+
+  useEffect(() => {
+    if (!pure) return;
+    function onKey(e) {
+      if (e.key === 'Escape' && !document.fullscreenElement) setPure(false);
+    }
+    function onChange() {
+      if (!document.fullscreenElement && ownsFullscreen.current) {
+        ownsFullscreen.current = false;
+        setPure(false);
+      }
+    }
+    document.addEventListener('fullscreenchange', onChange);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [pure, setPure]);
+
+  if (pure) return (
+    <button className="sp-expand sp-glass" onClick={expand} aria-label="展开场景条，退出纯享观景">
+      <ChevronUp size={17} />展开场景
+    </button>
+  );
+
+  return (
+    <main className="scene-view" aria-label="沉浸声景">
+      <Stats time={beijingTime} stats={timer.stats} Icon={Icon} />
+      <section className="sp-copy" aria-label="当前场景">
+        <div className="sp-intro" key={period.id} aria-live="polite">
+          <p className="sp-greeting"><Icon size={23} />{greeting(Number(beijingTime.slice(0, 2)))}</p>
+          <h1>{period.label}<i> · </i>{place}</h1>
+          <p className="sp-line">{note}</p>
+        </div>
+        <Player mix={mix} open={openMixer} disabled={disabled || Boolean(panel)} />
+      </section>
+
+      <aside className="sp-rail sp-glass" aria-label="快捷控制">
+        <button aria-label="全屏纯享" title="全屏纯享" onClick={fullscreen}><Maximize /></button>
+        <button aria-label="声景调音" title="声景调音台" aria-haspopup="dialog" onClick={openMixer}>
+          <Music2 />
+        </button>
+        <button className="sp-timer-trigger" aria-label="专注定时" title="专注定时" aria-haspopup="dialog"
+          onClick={() => setPanel('timer')} data-active={timer.running}>
+          <Timer />
+          {(timer.running || timer.left !== timer.minutes * 60) &&
+            <span>{timer.finished ? '已完成' : timerLabel(timer.left)}</span>}
+        </button>
+        <div className="sp-volume">
+          <button aria-label={mix.master ? '静音' : '取消静音'} title={mix.master ? '静音' : '取消静音'} onClick={mix.toggleMute}>
+            <VolumeIcon value={mix.master} />
+          </button>
+          <Range name="总音量" value={mix.master} change={mix.setMaster} />
+        </div>
+      </aside>
+      <SceneDock collapse={() => setPure(true)} />
+      {panel && !disabled && <ScenePanel type={panel} onClose={() => setPanel(null)} mix={mix} timer={timer} period={period} />}
+    </main>
   );
 }

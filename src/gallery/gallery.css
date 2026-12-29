@@ -1,0 +1,221 @@
+/* ============================================================
+   拾光记忆馆 3D 展厅作用域样式（仅懒加载于 /gallery）
+   配合 tailwind.config.js 中 preflight: false：
+   @tailwind base 仅输出 --tw-* 变量与本文件 .sg-gallery-root 局部重置，
+   彻底隔绝全局 Preflight 对「声途」主站的影响
+   ============================================================ */
+
+@tailwind base;
+
+/* 仅限定在 :where(.sg-gallery-root) 内的零权重局部重置（0 specificity，确保所有 Tailwind 工具类 100% 正常生效且不污染声途主站） */
+@layer base {
+  :where(.sg-gallery-root),
+  :where(.sg-gallery-root) *,
+  :where(.sg-gallery-root) *::before,
+  :where(.sg-gallery-root) *::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: rgba(237, 226, 208, 0.16);
+  }
+
+  .sg-gallery-root {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #1e1813;
+    color: #f5efe6;
+    font-family: var(--font-sans, "M PLUS 1", "PingFang SC", "Microsoft YaHei", sans-serif);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  :where(.sg-gallery-root) :where(h1, h2, h3, h4, p) {
+    margin: 0;
+  }
+
+  :where(.sg-gallery-root) :where(button, input, textarea) {
+    font-family: inherit;
+    color: inherit;
+    background-color: transparent;
+  }
+
+  :where(.sg-gallery-root) button {
+    cursor: pointer;
+  }
+}
+
+@tailwind components;
+@tailwind utilities;
+
+/* 融合「声途」液态玻璃圆润高光与暖色美术馆氛围的磨砂面板 */
+.sg-gallery-root .gallery-glass {
+  background: linear-gradient(145deg, rgba(34, 27, 21, 0.68), rgba(24, 19, 15, 0.56));
+  backdrop-filter: blur(20px) saturate(155%);
+  -webkit-backdrop-filter: blur(20px) saturate(155%);
+  border: 1px solid rgba(248, 236, 218, 0.18);
+  box-shadow:
+    0 12px 40px rgba(15, 10, 6, 0.3),
+    inset 0 1px 0 rgba(255, 248, 236, 0.14);
+}
+
+/* 复古纸质明信片 3D 翻面透视容器 */
+.sg-gallery-root .postcard-scene {
+  perspective: 1600px;
+}
+
+.sg-gallery-root .postcard-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sg-gallery-root .postcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.sg-gallery-root .postcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.sg-gallery-root .postcard-back {
+  transform: rotateY(180deg);
+}
+
+/* 复古棉质水彩纸质感底纹 */
+.sg-gallery-root .vintage-paper {
+  background-color: #f6efe2;
+  background-image:
+    radial-gradient(rgba(128, 96, 62, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(164, 128, 86, 0.045) 1px, transparent 0),
+    linear-gradient(145deg, #faf5ea 0%, #f3e9d8 52%, #ece0cb 100%);
+  background-size: 22px 22px, 31px 31px, 100% 100%;
+  background-position: 0 0, 11px 13px, 0 0;
+  box-shadow:
+    0 24px 60px rgba(14, 9, 5, 0.45),
+    0 2px 10px rgba(14, 9, 5, 0.22),
+    inset 0 0 0 1px rgba(154, 122, 86, 0.25),
+    inset 0 0 28px rgba(173, 134, 88, 0.12);
+}
+
+.sg-gallery-root .postcard-ruled-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(138, 108, 76, 0.2) 31px,
+    rgba(138, 108, 76, 0.2) 32px
+  );
+  line-height: 32px;
+}
+
+.sg-gallery-root .handwriting-font {
+  font-family:
+    'LXGW WenKai',
+    'Kaiti SC',
+    'STKaiti',
+    'KaiTi',
+    'BiauKai',
+    'FangSong',
+    'Noto Serif SC',
+    Georgia,
+    serif;
+}
+
+.sg-gallery-root .stamp-border {
+  background: radial-gradient(circle at 4px 4px, transparent 2px, #e9dcc6 2.5px) 0 0 / 8px 8px;
+}
+
+@keyframes sgTourProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.sg-gallery-root .animate-tour-progress {
+  transform-origin: left center;
+  animation: sgTourProgress 8.5s linear forwards;
+}
+
+.sg-gallery-root { height: 100dvh; }
+.sg-museum, .sg-room-loading { width: 100%; height: 100%; }
+.sg-room-loading { display: grid; place-items: center; letter-spacing: .2em; color: #f8deaf; }
+.sg-room-tabs {
+  position: absolute; z-index: 53; top: max(24px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  padding: 4px; display: flex; border-radius: 40px; white-space: nowrap;
+  border: 1px solid #ffebca38; background: linear-gradient(150deg, #503728a6, #201612c9);
+  backdrop-filter: blur(24px) saturate(145%); -webkit-backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: 0 8px 28px #10070138, inset 0 1px #ffefdc21;
+}
+.sg-room-tabs button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 19px; height: 38px;
+  font-size: 13px; font-weight: 500; letter-spacing: .06em; border-radius: inherit; color: #f8e4caeb;
+  transition: color .32s, background .32s, box-shadow .32s;
+}
+.sg-room-tabs button:hover { background: #ffefd314; color: white; }
+.sg-room-tabs button[aria-pressed=true] {
+  background: linear-gradient(115deg,#fff1ce,#e6b77b); color: #3d2412;
+  box-shadow: inset 0 1px #fff6e3, 0 2px 14px #d8944126;
+}
+.sg-storage-error { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); z-index: 54; background: #3e271c; padding: 12px; border-radius: 10px; }
+@media(max-width: 1400px) {
+  .sg-museum-header > div:last-child button:nth-child(n+2) span { display: none; }
+  .sg-museum-header > div:last-child button:nth-child(n+2) { width: 36px; height: 36px; justify-content: center; padding: 0; }
+}
+@media(max-width: 1160px) {
+  .sg-museum-name { display: none; }
+  .sg-museum-header > div:last-child button:first-child span { display: none; }
+}
+@media(max-width: 900px) {
+  .sg-museum-header > div:last-child { position: absolute; top: max(80px, calc(54px + env(safe-area-inset-top))); right: 12px; }
+  .sg-museum aside { top: max(124px, calc(98px + env(safe-area-inset-top))); max-height: 60%; overflow-y: auto; }
+  .sg-museum-header > div:first-child button { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 12px; }
+  .sg-room-tabs { top: max(14px, env(safe-area-inset-top)); }
+  .sg-museum footer { align-self: center; }
+}
+@media(max-width: 620px) {
+  .sg-room-tabs button { font-size: 12px; letter-spacing: 0; gap: 4px; height: 32px; padding: 0 9px; }
+  .sg-museum-header > div:first-child button { padding: 0; width: 38px; height: 40px; justify-content: center; }
+  .sg-museum-header > div:first-child button span { display: none; }
+  .sg-museum footer > div > div:first-child button { padding-inline: 7px; white-space: nowrap; }
+}
+@media(max-width: 360px) { .sg-room-tabs button svg { display:none; } }
+
+
+/* Keep room navigation steady across both scenes, including standalone iOS. */
+@media (max-width:760px), (max-height:520px), (max-width:1024px) and (pointer:coarse) {
+  .sg-gallery-root {
+    --ct-left: max(12px, calc(env(safe-area-inset-left, 0px) + 6px));
+    --ct-right: max(12px, calc(env(safe-area-inset-right, 0px) + 6px));
+    --ct-top: max(10px, calc(env(safe-area-inset-top, 0px) + 4px));
+    --ct-bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) + 6px));
+    overscroll-behavior: none;
+  }
+  .sg-room-tabs {
+    top: var(--ct-top); padding: 3px; height: 46px;
+    width: min(256px,calc(100% - max(var(--ct-left),var(--ct-right)) * 2 - 102px));
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  .sg-room-tabs button { height: 100%; padding: 0; gap: 5px; flex: 1; font-size: 13px; letter-spacing: 0; }
+  .sg-room-tabs button::before { content: ""; position: absolute; height: 44px; width: calc(50% - 6px); }
+  .sg-museum-header > div:first-child button { top: var(--ct-top); left: var(--ct-left); }
+  .sg-gallery-root button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+}
+@media (max-width: 372px) {
+  .sg-room-tabs button svg { display: none; }
+}
+@media (max-width: 340px) {
+  .sg-room-tabs button { font-size: 12px; }
+}
+

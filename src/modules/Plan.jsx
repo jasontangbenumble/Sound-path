@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GlassCard, GlassButton, GlassSlider, RingProgress, SectionTitle, useCountdown, playChime } from '../components/ui';
 import { PeriodPlans, PLAN_TYPES, usePeriodPlans } from './PlanPlans';
+import { recordFocusSession } from '../store/sceneFocus';
 
 /* ============================================================
    计划模块 — 番茄钟 + 日历式目标规划
@@ -19,20 +20,28 @@ function Pomodoro() {
   const [focusLen, setFocusLen] = useState(FOCUS_MIN * 60);
   const [cycles, setCycles] = useState(0);
 
-  const { left, running, start, pause, reset } = useCountdown(focusLen, {
+  const { left, running, finished, start, pause, reset } = useCountdown(focusLen, {
     onComplete: () => {
-      playChime('done');
       if (mode === 'focus') {
+        recordFocusSession();
         setCycles((c) => c + 1);
         setMode('break');
-        reset(BREAK_MIN * 60);
-        start();
       } else {
         setMode('focus');
         reset(focusLen);
       }
+      playChime('done');
     },
   });
+
+  // Let the completed focus interval stop before starting the break. React
+  // batches a synchronous reset/start, leaving the cleared timer inactive.
+  useEffect(() => {
+    if (mode === 'break' && finished) {
+      reset(BREAK_MIN * 60);
+      start();
+    }
+  }, [mode, finished, reset, start]);
 
   const switchMode = (m) => {
     setMode(m);

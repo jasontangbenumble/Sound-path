@@ -1,0 +1,100 @@
+.tree-gesture {
+  --glass-gold: rgba(255, 220, 171, 0.24);
+  position: absolute;
+  z-index: 12;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  left: calc(24px + env(safe-area-inset-left, 0px));
+  width: 208px;
+  padding: 5px;
+  box-sizing: border-box;
+  border: 1px solid var(--glass-gold);
+  border-radius: 23px;
+  background: linear-gradient(135deg, rgba(83, 56, 36, .61), rgba(25, 17, 14, .72));
+  box-shadow: 0 12px 32px #0e070640, inset 0 1px 0 #fff2db1a;
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
+  color: #fbebd6;
+  font-size: 13px;
+  pointer-events: auto;
+}
+
+.tree-gesture button {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: .045em;
+  background: transparent;
+  transition: background .22s ease;
+}
+
+.tree-gesture button:hover,
+.tree-gesture button:focus-visible {
+  background: #ffdcab14;
+}
+
+.tree-gesture button:focus-visible {
+  outline: 1px solid #eec48d;
+}
+
+.tree-gesture button svg {
+  color: #ffd497;
+}
+
+.tree-gesture[data-enabled="true"] {
+  border-radius: 21px;
+}
+
+.tree-gesture-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 3px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 35%, #573d2a, #1d130e);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.tree-gesture-preview video,
+.tree-gesture-preview canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(-1);
+}
+
+.tree-gesture-preview video {
+  filter: sepia(.58) saturate(.8) contrast(.9);
+  opacity: .48;
+}
+
+.tree-gesture-status {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 24px 3px 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  color: #fff0d7;
+  background: linear-gradient(transparent, #150b04cc 88%);
+  text-shadow: 0 1px 5px #000;
+}
+
+.tree-gesture .tree-gesture-error {
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  color: #ffd497;
+}
+

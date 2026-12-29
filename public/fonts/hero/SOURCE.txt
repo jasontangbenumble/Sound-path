@@ -1,0 +1,24 @@
+Sound Path Hero Serif Medium
+
+This local webfont is a subset of Noto Serif SC 2.003-H1, distributed
+under the SIL Open Font License 1.1. See OFL.txt for the original notice
+and the complete license. The source font also carries this notice.
+
+(c) 2017-2024 Adobe (http://www.adobe.com/).
+
+Source font
+https://github.com/google/fonts/blob/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf
+
+Upstream distribution and license
+https://github.com/google/fonts/tree/main/ofl/notoserifsc
+https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt
+
+Source TTF SHA-256
+050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9
+
+The font was subset with fontTools 4.67.0, instantiated at weight 500,
+renamed and encoded as WOFF2 with Brotli 1.2.1. The font covers the
+following text and punctuation, plus regular and ideographic spaces.
+
+让声音陪你，安放每一天。声途拾光美术馆圣诞记忆树
+，。、！：；？…—·「」『』“”‘’《》（）【】

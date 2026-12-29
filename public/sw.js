@@ -1,9 +1,10 @@
 /* ============================================================
    声途 Sound Path — Service Worker
    网络优先 + 失败回退缓存的离线支持
+   v7: 双展厅资源和手势模型使用原生 HTTP 缓存
    ============================================================ */
 
-const CACHE = 'sound-path-v5'; // v5: 场景图换新（图片 URL 加版本号，强制刷新旧缓存）
+const CACHE = 'sound-path-v7';
 const CORE = [
   '/',
   '/manifest.webmanifest',
@@ -30,14 +31,18 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  // 只处理同源 GET，其余（图片 CDN 等）直接放行
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 页面导航：永远走网络，绝不让用户看到缓存的旧版 HTML
+  // 页面导航（含 /gallery）：永远优先走网络，断网回退首页壳体
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).catch(() => caches.match('/')));
+    return;
+  }
+
+  // 3D 展厅大体积 2K PBR 与 HDRI 资产走浏览器原生 HTTP 缓存，不写入轻量 SW 缓存避免移动端配额溢出
+  if (url.pathname.startsWith('/gallery-assets/') || url.pathname.startsWith('/mediapipe/')) {
     return;
   }
 

@@ -1,0 +1,25 @@
+Sound Path Scene Serif Medium
+
+This local webfont is a subset of Noto Serif SC 2.003-H1, distributed
+under the SIL Open Font License 1.1. See OFL.txt for the original notice
+and the complete license. The source font also carries this notice.
+
+(c) 2017-2024 Adobe (http://www.adobe.com/).
+
+Source font
+https://github.com/google/fonts/blob/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf
+
+Upstream distribution and license
+https://github.com/google/fonts/tree/main/ofl/notoserifsc
+https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt
+
+Source TTF SHA-256
+050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9
+
+The font was subset with fontTools 4.67.0, instantiated at weight 500,
+renamed and encoded as WOFF2 with Brotli 1.2.1. The font covers the
+following text and punctuation, plus regular and ideographic spaces.
+
+早上好 上午好 中午好 下午好 晚上好 夜深了 早安 午安 晚安 清晨 晨光 山谷晨光 林间晨光 正午 晴日山湖 午后 蔚海悬崖 碧海悬崖 夕阳 雪峰晚霞 黄昏 海上黄昏 夜晚 星空山野 深夜 银河之夜 声途 声景调音台 专注定时 声音 时间 寄语 你好，。·
+，。、！：；？…—·「」『』“”‘’《》（）【】
+

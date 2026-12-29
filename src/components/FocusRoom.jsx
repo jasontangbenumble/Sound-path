@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store/AppContext';
 import { useSoundEngine, SOUNDS } from '../audio/engine';
-import { RingProgress, useCountdown, playChime } from './ui';
+import { RingProgress } from './ui';
 import FloatingNotes from '../motion/FloatingNotes';
 import { useSpotlight } from '../motion/use3d';
 
@@ -25,23 +25,16 @@ const QUICK = [
   { id: 'ocean', name: '海边放空', emoji: '🌊', sounds: { waves: 0.6 } },
 ];
 
-export default function FocusRoom({ onExit }) {
+export default function FocusRoom({ onExit, timer }) {
   const { period, beijingTime, state, setFocusMode } = useApp();
   const { playing, toggle, stopAll, setVolume, masterVol, setMaster } = useSoundEngine();
   const isMember = state.plan !== 'free';
   const timerRef = useSpotlight();
 
-  const [minutes, setMinutes] = useState(25);
-  const [doneCount, setDoneCount] = useState(0);
+  const { minutes, setMinutes, left, running, finished, start, pause, reset, stats } = timer;
+  const doneCount = stats.focus;
   const [idle, setIdle] = useState(false);
   const idleTimer = useRef(null);
-
-  const { left, running, start, pause, reset } = useCountdown(minutes * 60, {
-    onComplete: () => {
-      playChime('done');
-      setDoneCount((c) => c + 1);
-    },
-  });
 
   const close = () => { setFocusMode(false); onExit?.(); };
 
@@ -68,7 +61,12 @@ export default function FocusRoom({ onExit }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-      if (e.code === 'Space') { e.preventDefault(); running ? pause() : start(); return; }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (running) pause();
+        else start();
+        return;
+      }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const i = DURATIONS.indexOf(minutes);
@@ -76,7 +74,6 @@ export default function FocusRoom({ onExit }) {
           ? DURATIONS[Math.min(DURATIONS.length - 1, (i < 0 ? 1 : i + 1))]
           : DURATIONS[Math.max(0, (i < 0 ? 1 : i - 1))];
         setMinutes(next);
-        reset(next * 60);
         return;
       }
       if (e.key === 's' || e.key === 'S') { stopAll(); }
@@ -84,7 +81,7 @@ export default function FocusRoom({ onExit }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, minutes, start, pause, reset, stopAll]);
+  }, [running, minutes, start, pause, setMinutes, stopAll]);
 
   const applyQuick = (q) => {
     stopAll();
@@ -116,7 +113,6 @@ export default function FocusRoom({ onExit }) {
     const next = DURATIONS[Math.min(DURATIONS.length - 1, Math.max(0, base + delta))];
     if (next === minutes) return;
     setMinutes(next);
-    reset(next * 60);
   };
 
   return (
@@ -151,7 +147,7 @@ export default function FocusRoom({ onExit }) {
           <RingProgress size={304} stroke={10} progress={progress} color="rgba(255,255,255,0.96)">
             <div className="fr-timer-digits">{mm}:{ss}</div>
             <div className="fr-timer-state">
-              {running ? '静心陪伴中…' : left === minutes * 60 ? `${minutes} 分钟静心` : '已暂停'}
+              {finished ? '静心完成' : running ? '静心陪伴中…' : left === minutes * 60 ? `${minutes} 分钟静心` : '已暂停'}
             </div>
           </RingProgress>
         </div>
@@ -162,7 +158,7 @@ export default function FocusRoom({ onExit }) {
           ) : (
             <button className="fr-btn fr-btn-solid" onClick={start}>▶ 开始静心</button>
           )}
-          <button className="fr-btn fr-btn-ghost" onClick={() => reset(minutes * 60)}>↺ 重置</button>
+          <button className="fr-btn fr-btn-ghost" onClick={reset}>↺ 重置</button>
           {doneCount > 0 && <span className="fr-done">今日已完成 {doneCount} 次</span>}
         </div>
 
@@ -179,7 +175,7 @@ export default function FocusRoom({ onExit }) {
           <div className="fr-rail-nums" role="group" aria-label="专注时长（分钟）">
             {DURATIONS.map((d) => (
               <button key={d} className="fr-rail-num" data-active={d === minutes ? 'true' : 'false'}
-                onClick={() => { setMinutes(d); reset(d * 60); }}
+                onClick={() => setMinutes(d)}
                 aria-pressed={d === minutes}>{d}</button>
             ))}
           </div>

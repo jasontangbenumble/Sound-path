@@ -61,7 +61,7 @@ export const PERIOD_PHOTOS = {
   dawn:      { label: '山谷晨光', ...tier('dawn', 'morning') },
   morning:   { label: '林间晨光', ...tier('morning', 'dawn') },
   noon:      { label: '晴日山湖', ...tier('noon', 'morning') },
-  afternoon: { label: '碧海悬崖', ...tier('afternoon', 'noon') },
+  afternoon: { label: '蔚海悬崖', ...tier('afternoon', 'noon') },
   sunset:    { label: '雪峰晚霞', ...tier('sunset', 'dusk') },
   dusk:      { label: '海上黄昏', ...tier('dusk', 'sunset') },
   night:     { label: '星空山野', ...tier('night', 'midnight') },
